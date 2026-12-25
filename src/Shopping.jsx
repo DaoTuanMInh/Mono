@@ -322,6 +322,14 @@ export function rememberTicket(s, email, cart) {
   const { chatToken, ...data } = s;
   const key = s.ticketId || s.code;
   sessionStorage.monoChat = JSON.stringify({ ...data, owner: email });
+  if (s.ticketId && Object.hasOwn(ticketTypes, s.type)) {
+    // Older PSP history responses omit the type. Store only the enum, never the chat token.
+    try {
+      localStorage.setItem("monoTicketType:" + s.ticketId, s.type);
+    } catch {
+      // Storage may be disabled. The current session still carries the type.
+    }
+  }
   if (cart) sessionStorage["receipt:" + key] = JSON.stringify(cart);
   if (s.demo) {
     const list = JSON.parse(sessionStorage.getItem(demoKey(email)) || "[]");
@@ -337,11 +345,53 @@ export const labels = {
   New: "Đã tiếp nhận",
   InProgress: "Đang xử lý",
   Assigned: "Đã phân công",
+  WaitingForCustomer: "Chờ phản hồi",
   Resolved: "Đã giải quyết",
   Closed: "Đã đóng",
   Demo: "Thử nghiệm",
   ReturnedToCreator: "Đã trả lại",
 };
+export const ticketTypes = {
+  Bug: "Lỗi (Bug)",
+  Question: "Câu hỏi",
+  Request: "Yêu cầu hỗ trợ",
+};
+export const priorities = {
+  Low: "Thấp",
+  Medium: "Trung bình",
+  High: "Cao",
+  Urgent: "Khẩn cấp",
+};
+export function TicketInfo({ ticket, status = ticket.status }) {
+  let type = ticket.type;
+  if (!type && ticket.ticketId) {
+    try {
+      type = localStorage.getItem("monoTicketType:" + ticket.ticketId);
+    } catch {
+      type = null;
+    }
+  }
+  const value = (map, key) =>
+    Object.hasOwn(map, key) ? map[key] : "Chưa có thông tin";
+  return (
+    <dl className="ticketInfo">
+      <div>
+        <dt>Trạng thái</dt>
+        <dd data-status={status}>{value(labels, status)}</dd>
+      </div>
+      <div>
+        <dt>Loại ticket</dt>
+        <dd>{value(ticketTypes, type)}</dd>
+      </div>
+      <div>
+        <dt>Mức ưu tiên</dt>
+        <dd data-priority={ticket.priority}>
+          {value(priorities, ticket.priority)}
+        </dd>
+      </div>
+    </dl>
+  );
+}
 export function Tickets({ account, show, reorder }) {
   const [items, set] = useState([]),
     [page, change] = useState(1),
@@ -419,13 +469,13 @@ export function Tickets({ account, show, reorder }) {
           <div className="ticket" key={key}>
             <div className="row">
               <strong>{t.code}</strong>
-              <span>{labels[t.status] || t.status}</span>
             </div>
             <button onClick={() => resume(t)}>
               {order ? <PackageOpen size={20} /> : <MessagesSquare size={20} />}
               {t.title}
               <ChevronRight size={18} />
             </button>
+            <TicketInfo ticket={t} />
             <div className="row">
               <time>{new Date(t.createdDate).toLocaleDateString("vi-VN")}</time>
               {cart && (

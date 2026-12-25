@@ -118,6 +118,8 @@ export default async function handler(req, res) {
       return send(200, {
         demo,
         title: data.ticket.title,
+        type: data.ticket.type,
+        priority: data.ticket.priority,
         code: "DEMO-" + input.requestId.slice(0, 6),
         description: data.ticket.description,
       });
@@ -168,6 +170,8 @@ export default async function handler(req, res) {
           proof: proof(t.id),
           title: t.title,
           status: t.status,
+          type: t.type ?? t.ticketType,
+          priority: t.priority,
           createdDate: t.createdDate,
         }));
       return send(200, { items, more: page < result.totalPages });
@@ -188,6 +192,9 @@ export default async function handler(req, res) {
       origin,
       chatToken: result.chatToken,
       ticketId: result.ticketId,
+      type: result.type ?? data.ticket.type,
+      priority: result.priority ?? data.ticket.priority,
+      status: result.status,
       code: result.code,
       proof: proof(result.ticketId),
     });

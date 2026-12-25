@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Send, Plus, RefreshCw, Paperclip, X } from "lucide-react";
-import { Bill, rememberTicket, labels } from "./Shopping";
+import {
+  Bill,
+  rememberTicket,
+  TicketInfo,
+  ticketTypes,
+  priorities,
+} from "./Shopping";
 import { money, orderLines } from "./catalog";
 import { api } from "./Account";
 function readSession(email) {
@@ -149,9 +155,11 @@ export default function Support({
                 <option disabled value="">
                   Chọn loại
                 </option>
-                <option value="Bug">Lỗi (Bug)</option>
-                <option value="Question">Câu hỏi</option>
-                <option value="Request">Đề xuất cải tiến</option>
+                {Object.entries(ticketTypes).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
               </select>
             </label>
             <label>
@@ -160,10 +168,11 @@ export default function Support({
                 <option disabled value="">
                   Chọn mức
                 </option>
-                <option value="Low">Thấp</option>
-                <option value="Medium">Trung bình</option>
-                <option value="High">Cao</option>
-                <option value="Urgent">Khẩn cấp</option>
+                {Object.entries(priorities).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
@@ -412,8 +421,8 @@ function Chat({ session: s, reset, show }) {
         >
           Lịch sử ticket
         </button>
-        <span>{labels[status] || status}</span>
       </div>
+      <TicketInfo ticket={s} status={status || s.status} />
       <div className="messages" aria-live="polite">
         {messages.map((m) => (
           <div

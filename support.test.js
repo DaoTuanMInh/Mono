@@ -84,6 +84,7 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
           id: ticketId,
           code: "TEST-01",
           title: created.ticket.title,
+          priority: created.ticket.priority,
           externalUserId: guest,
           status: "New",
           createdDate: new Date().toISOString(),
@@ -300,10 +301,21 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
   assert.equal(reopenReason, "Chưa nhận được phản hồi");
   await click("Lịch sử ticket");
   await page.getByText("Đã tiếp nhận").waitFor();
+  const fields = page.locator(".ticketInfo dd");
+  assert.deepEqual(await fields.allTextContents(), [
+    "Đã tiếp nhận",
+    "Yêu cầu hỗ trợ",
+    "Trung bình",
+  ]);
   assert.equal(await page.locator(".ticket").count(), 1);
   await click("Mở chat");
   await page.getByText("Chào bạn").waitFor();
   assert.equal(refresh, 3);
+  assert.deepEqual(await fields.allTextContents(), [
+    "Đã giải quyết",
+    "Yêu cầu hỗ trợ",
+    "Trung bình",
+  ]);
   await click("Xác nhận đã xử lý");
   await click("Đóng ticket");
   await page.getByText("Ticket đã ngừng nhận tin nhắn.").waitFor();
@@ -365,6 +377,11 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
   assert.equal(created.requester.fullName, "Tester Mono");
   assert.equal(created.ticket.type, "Bug");
   assert.equal(created.ticket.priority, "Urgent");
+  assert.deepEqual(await fields.allTextContents(), [
+    "Đã tiếp nhận",
+    "Lỗi (Bug)",
+    "Khẩn cấp",
+  ]);
   assert.equal(created.ticket.description, "Không mở được trang sản phẩm");
   await click("Đóng");
   await click("Tài khoản");
