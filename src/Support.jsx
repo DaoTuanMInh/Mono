@@ -275,6 +275,31 @@ function Chat({ session: s, reset, show }) {
       decide("");
       setStatus(history.ticketStatus);
       client.current = chat;
+      // Cloudflare Quick Tunnels do not stream server-sent events.
+      if (new URL(token.origin).hostname.endsWith(".trycloudflare.com")) {
+        let timer;
+        async function poll() {
+          try {
+            const next = await chat.getMessages({ limit: 100 });
+            if (stopped) return;
+            update((list) => {
+              const seen = new Set(list.map((m) => m.id));
+              const fresh = next.items.filter((m) => !seen.has(m.id));
+              return fresh.length ? [...list, ...fresh] : list;
+            });
+            setStatus(next.ticketStatus);
+            setPending(next.pendingReopenRequest?.status === "Pending");
+            fail((message) => (message === offline ? "" : message));
+          } catch {
+            if (!stopped) fail(offline);
+          }
+          if (!stopped) timer = setTimeout(poll, 4000);
+        }
+        const offline = "Gián đoạn kết nối chat. Đang thử lại…";
+        timer = setTimeout(poll, 4000);
+        sub = { unsubscribe: () => clearTimeout(timer) };
+        return;
+      }
       sub = chat.subscribe({
         onMessage: (m) => {
           if (!stopped) {

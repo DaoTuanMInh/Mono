@@ -13,6 +13,16 @@ npm.cmd run dev
 
 Mở URL Vite in ra. Khi cả ba biến PSP để trống, trang chạy thử với chat mô phỏng và không chuyển đơn đi. Nếu chỉ cấu hình một phần, API báo lỗi. Để kết nối thật, sao chép .env.example thành .env.local và điền năm biến cho ticket và chat, thêm hai biến cho webhook nếu dùng rồi khởi động lại.
 
+## Dùng PSP trên máy với bản thử nghiệm Vercel
+
+1. Chạy PSP tại `http://127.0.0.1:5092`. Trên Windows, đặt [cloudflared](https://github.com/cloudflare/cloudflared/releases) tại `%LOCALAPPDATA%\MonoStore\cloudflared.exe`.
+2. Chạy `node scripts/psp-tunnel.mjs` và giữ cửa sổ đó mở. Cầu nối chỉ nghe trên `127.0.0.1:15092`, chỉ chuyển tiếp các đường dẫn external cần cho tích hợp. Không mở trực tiếp cổng 5092 ra Internet.
+3. Dùng URL HTTPS có đuôi `.trycloudflare.com` trong log làm `PSP_BASE_URL`. Kiểm tra bằng cách gọi GET đến `/api/v1/external/tickets` không kèm khóa. PSP phải trả 401. Đường dẫn `/swagger` phải trả 404.
+4. Làm theo phần Vercel bên dưới. Allowed Origins và URL webhook đều dùng tên miền cửa hàng trên Vercel. Chỉ PSP_BASE_URL dùng tên miền đường hầm.
+5. Dùng Ctrl+C để dừng. Nếu khởi động lại đường hầm, cập nhật PSP_BASE_URL theo URL mới rồi triển khai lại. Khi ngừng thử nghiệm, gỡ URL tạm trên Vercel và triển khai lại. Máy cần có mạng, không ở chế độ ngủ và PSP phải đang chạy.
+
+[Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) chỉ dành cho thử nghiệm. Mono tải lại hội thoại sau mỗi 4 giây trên tên miền này vì Quick Tunnel không hỗ trợ SSE. Khi chạy lâu dài, dùng tên miền cố định cho PSP có hỗ trợ SSE.
+
 ## Đưa lên Vercel
 
 1. Đưa mã nguồn đã giải nén lên kho Git riêng và chọn Import Project trong Vercel. Chọn thư mục gốc chứa package.json và api. Dùng preset Vite, lệnh build `npm run build`, đầu ra `dist`. Cần triển khai cả dự án để có hàm /api/support.
