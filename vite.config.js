@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import handler from "./api/support.js";
+import webhook from "./api/psp-webhook.js";
 export default defineConfig(({ mode }) => {
   if (mode !== "test")
     Object.assign(
@@ -13,6 +14,26 @@ export default defineConfig(({ mode }) => {
       {
         name: "local-api",
         configureServer(server) {
+          server.middlewares.use("/api/psp-webhook", async (req, res) => {
+            const chunks = [];
+            let size = 0;
+            for await (const chunk of req) {
+              size += chunk.length;
+              if (size > 1024 * 1024) {
+                res.writeHead(413);
+                return res.end();
+              }
+              chunks.push(chunk);
+            }
+            const request = new Request("http://localhost/api/psp-webhook", {
+              method: req.method,
+              headers: req.headers,
+              body: req.method === "POST" ? Buffer.concat(chunks) : undefined,
+            });
+            const result = await webhook.fetch(request);
+            res.writeHead(result.status, Object.fromEntries(result.headers));
+            res.end(await result.text());
+          });
           server.middlewares.use("/api/support", async (req, res) => {
             let raw = "";
             for await (const chunk of req) {

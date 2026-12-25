@@ -11,13 +11,13 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Mở URL Vite in ra. Khi cả ba biến PSP để trống, trang chạy thử với chat mô phỏng và không chuyển đơn đi. Nếu chỉ cấu hình một phần, API báo lỗi. Để kết nối thật, sao chép .env.example thành .env.local và điền đủ năm biến rồi khởi động lại.
+Mở URL Vite in ra. Khi cả ba biến PSP để trống, trang chạy thử với chat mô phỏng và không chuyển đơn đi. Nếu chỉ cấu hình một phần, API báo lỗi. Để kết nối thật, sao chép .env.example thành .env.local và điền năm biến cho ticket và chat, thêm hai biến cho webhook nếu dùng rồi khởi động lại.
 
 ## Đưa lên Vercel
 
 1. Đưa mã nguồn đã giải nén lên kho Git riêng và chọn Import Project trong Vercel. Chọn thư mục gốc chứa package.json và api. Dùng preset Vite, lệnh build `npm run build`, đầu ra `dist`. Cần triển khai cả dự án để có hàm /api/support.
-2. Trong phần Environment Variables của dự án, thêm năm biến bên dưới cho môi trường cần chạy. Không thêm tiền tố VITE_. Triển khai lại sau mỗi thay đổi.
-3. Trên PSP, bật Integration và API Key, gắn đúng Product và Deployment. Thêm origin chính xác vào Allowed Origins, ví dụ `https://mono-example.vercel.app` và `http://127.0.0.1:5173` nếu dùng local. Nếu đổi tên miền hoặc dùng URL Preview khác, thêm origin tương ứng. Không cần webhook cho chat trực tiếp.
+2. Trong phần Environment Variables của dự án, thêm năm biến cho ticket và chat, cộng hai biến cuối bảng cho webhook cho môi trường cần chạy. Không thêm tiền tố VITE_. Triển khai lại sau mỗi thay đổi.
+3. Trên PSP, bật Integration và API Key, gắn đúng Product và Deployment. Thêm origin chính xác vào Allowed Origins, ví dụ `https://mono-example.vercel.app` và `http://127.0.0.1:5173` nếu dùng local. Nếu đổi tên miền hoặc dùng URL Preview khác, thêm origin tương ứng. Chat trực tiếp dùng SSE. Làm thêm các bước bên dưới để PSP gửi sự kiện nền cho Mono.
 4. Với key thử nghiệm, chọn Hỗ trợ, đăng nhập bằng email rồi nhập họ tên, chủ đề, nội dung rồi tạo ticket. Kiểm tra mã ticket trong PSP và trả lời từ tài khoản nhân viên. Thử tải lại trang và mở chat. Thử đặt hàng riêng để kiểm tra số lượng và tổng tiền. Các thao tác này tạo ticket thật khi đã cấu hình.
 
 | Biến máy chủ | Giá trị |
@@ -27,10 +27,30 @@ Mở URL Vite in ra. Khi cả ba biến PSP để trống, trang chạy thử v�
 | PSP_HMAC_SECRET | HMAC Secret của key trên |
 | SUPABASE_URL | URL dự án Supabase |
 | SUPABASE_PUBLISHABLE_KEY | Publishable key của dự án, không dùng service role |
+| PSP_WEBHOOK_SECRET | Webhook Signing Secret của Integration, dùng cho webhook |
+| SUPABASE_SECRET_KEY | Secret key Supabase phía máy chủ, dùng để ghi webhook |
+
+## Webhook PSP trên Vercel
+
+1. Trong Supabase → SQL Editor, chạy [supabase/psp-webhook.sql](supabase/psp-webhook.sql) một lần để tạo bảng mono_psp_events. API chỉ dùng bảng này để ghi nhận sự kiện phía máy chủ. Giữ RLS và không cấp quyền cho anon hoặc authenticated.
+2. Lấy tên miền Production thực tế của Mono trong Vercel → Domains. Trong PSP → Integration → Webhook Callback URL điền `https://<ten-mien-production>/api/psp-webhook`. Dùng HTTPS công khai, không thêm dấu / ở cuối, không chuyển hướng, không dùng localhost hoặc trang yêu cầu đăng nhập Vercel. Allowed Origins vẫn chỉ là origin website, không nối đường dẫn webhook.
+3. Lưu cấu hình PSP. Nếu chưa được cấp Webhook Signing Secret sau khi thêm URL, dùng Rotate Webhook Secret trên PSP rồi lưu khóa mới trực tiếp vào PSP_WEBHOOK_SECRET. Khóa này riêng với PSP_HMAC_SECRET. Khi xoay khóa, cập nhật và redeploy trong khoảng PSP còn gửi song song hai chữ ký. Không gửi khóa trong chat.
+4. Trong Vercel → Settings → Environment Variables, chọn Production, thêm PSP_WEBHOOK_SECRET và SUPABASE_SECRET_KEY. Lấy khóa thứ hai từ Supabase → Settings → API Keys → Secret keys. Đây là khóa đặc quyền chỉ dành cho server. Không thay SUPABASE_PUBLISHABLE_KEY bằng khóa này. Redeploy bản có api/psp-webhook.js.
+5. Bấm **Gửi Webhook thử** trên PSP. Mong đợi HTTP 200 và một dòng webhook.test trong Supabase. Kiểm tra bằng câu lệnh sau.
+
+```sql
+select received_at, event_type, ticket_id, ticket_status, event_id
+from public.mono_psp_events
+order by received_at desc limit 10;
+```
+
+Mở bằng trình duyệt sẽ gửi GET nên HTTP 405 là bình thường. Chỉ POST có chữ ký mới được nhận. HTTP 401 báo sai chữ ký hoặc đồng hồ lệch quá 300 giây, 400 báo dữ liệu không hợp lệ, 413 báo quá 1 MiB, 503 báo thiếu cấu hình hoặc lỗi ghi Supabase. Khi gặp 503, kiểm tra biến môi trường, quyền ghi và bảng đã tạo. PSP có thể gửi lại sự kiện nghiệp vụ. Với webhook.test, bấm gửi thử lần nữa sau khi sửa.
+
+Mono đối chiếu chữ ký HMAC-SHA256 trên timestamp và byte gốc, so khớp eventId với header và chống trùng bằng khóa chính event_id. Nhật ký lưu loại sự kiện, mã integration, mã ticket, trạng thái nếu có và thời gian. Không lưu nội dung chat, tệp, thông tin liên hệ hoặc địa chỉ. Chưa có tác vụ gửi email hay cập nhật vận đơn. Lịch sử khách hàng vẫn lấy từ API PSP.
 
 ## Đăng nhập
 
-- Trên máy local khi bỏ trống cả năm biến, chọn Tài khoản hoặc Hỗ trợ, nhập email và bấm Nhận mã đăng nhập. Nhập mã thử hiển thị trên trang. Mã có hạn 5 phút và phiên demo mất khi máy chủ khởi động lại. Không dùng chế độ này để xác minh danh tính thật.
+- Trên máy local khi bỏ trống tất cả biến, chọn Tài khoản hoặc Hỗ trợ, nhập email và bấm Nhận mã đăng nhập. Nhập mã thử hiển thị trên trang. Mã có hạn 5 phút và phiên demo mất khi máy chủ khởi động lại. Không dùng chế độ này để xác minh danh tính thật.
 - Trên Vercel hoặc khi có cấu hình PSP, bắt buộc cấu hình Supabase. Bật Email trong Authentication, cho phép đăng ký nếu cần khách hàng mới. Sửa mẫu Magic Link để nội dung email chứa mã `{{ .Token }}`. Cấu hình SMTP cho khách hàng ngoài nhóm dự án. Xem [hướng dẫn OTP email của Supabase](https://supabase.com/docs/guides/auth/auth-email-passwordless).
 - Website nhận mã OTP, máy chủ xác minh và lưu access token trong cookie HttpOnly. Sau khi hết hạn, khách đăng nhập lại. Máy chủ lấy email và ID tài khoản từ Supabase khi tạo ticket hoặc cấp lại token. Đăng xuất xóa cookie và đóng chat trên trang. Token PSP đã phát có thể còn hiệu lực đến khi hết hạn (15 phút).
 - Cần đăng nhập để gửi đơn vì đơn hàng cũng tạo ticket. Giỏ hàng và yêu thích dùng chung trên cùng trình duyệt, kể cả sau đăng xuất.
