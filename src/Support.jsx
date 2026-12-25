@@ -66,9 +66,9 @@ export default function Support({
         <button
           type="button"
           className="historyLink"
-          onClick={() => show("Đơn hàng & hỗ trợ")}
+          onClick={() => show("Đơn hàng & ticket")}
         >
-          Lịch sử yêu cầu
+          Lịch sử ticket
         </button>
       )}
       {config?.demo && (
@@ -80,10 +80,13 @@ export default function Support({
       {order ? (
         <p>Thanh toán khi nhận hàng. Nhân viên sẽ xác nhận đơn qua chat.</p>
       ) : (
-        <p>Gửi yêu cầu để bắt đầu trò chuyện với đội ngũ Mono.</p>
+        <p>
+          Hãy mô tả một lỗi trong mỗi ticket để đội phát triển dễ kiểm tra. Bạn
+          có thể thêm ảnh chụp màn hình sau khi gửi ticket.
+        </p>
       )}
       <label>
-        Họ và tên *
+        {order ? "Họ và tên *" : "Người báo lỗi *"}
         <input name="name" required maxLength={100} autoComplete="name" />
       </label>
       <label>
@@ -137,26 +140,28 @@ export default function Support({
       ) : (
         <>
           <label>
-            Tiêu đề *
+            Tiêu đề ticket *
             <input
               name="title"
               required
               maxLength={500}
               placeholder={
-                product ? "Ví dụ: Tư vấn " + product : "Tóm tắt yêu cầu của bạn"
+                product
+                  ? "Không thêm được " + product + " vào giỏ"
+                  : "Ví dụ: Giỏ hàng không cập nhật số lượng sản phẩm"
               }
             />
           </label>
           <div className="ticketOptions">
             <label>
-              Loại yêu cầu *
+              Loại ticket *
               <select name="type" defaultValue="" required>
                 <option disabled value="">
                   Chọn loại
                 </option>
                 <option value="Bug">Lỗi (Bug)</option>
                 <option value="Question">Câu hỏi</option>
-                <option value="Request">Yêu cầu</option>
+                <option value="Request">Đề xuất cải tiến</option>
               </select>
             </label>
             <label>
@@ -178,15 +183,17 @@ export default function Support({
               name="description"
               required
               maxLength={4000}
-              rows={4}
-              placeholder="Mô tả vấn đề và cách bạn muốn được hỗ trợ"
+              rows={7}
+              placeholder={
+                "Trang gặp lỗi (URL)\nThiết bị và trình duyệt\nCác bước tái hiện\nKết quả thực tế\nKết quả mong đợi"
+              }
             />
           </label>
         </>
       )}
       {error && <aside>{error}</aside>}
       <button className="primary" disabled={busy || !config}>
-        {busy ? "Đang gửi…" : order ? "Gửi đơn hàng" : "Tạo ticket và chat"}{" "}
+        {busy ? "Đang gửi…" : order ? "Gửi đơn hàng" : "Gửi ticket"}{" "}
         <Send size={17} />
       </button>
     </form>
@@ -278,7 +285,7 @@ function Chat({ session: s, reset, show }) {
             id: 2,
             sender: { type: "Staff" },
             content:
-              "Đây là chat mô phỏng. Khi kết nối PSP, nhân viên sẽ nhận yêu cầu và trả lời tại đây.",
+              "Đây là cuộc trao đổi mô phỏng. Ticket chưa được gửi đến PSP.",
           },
         ],
       );
@@ -396,7 +403,7 @@ function Chat({ session: s, reset, show }) {
       <div className="row">
         <strong>{s.code}</strong>
         <button onClick={reset}>
-          <Plus size={16} /> Yêu cầu mới
+          <Plus size={16} /> Ticket mới
         </button>
       </div>
       {error && (
@@ -411,9 +418,9 @@ function Chat({ session: s, reset, show }) {
       <div className="row chatStatus">
         <button
           className="historyLink"
-          onClick={() => show("Đơn hàng & hỗ trợ")}
+          onClick={() => show("Đơn hàng & ticket")}
         >
-          Lịch sử yêu cầu
+          Lịch sử ticket
         </button>
         <span>{labels[status] || status}</span>
       </div>
@@ -433,16 +440,16 @@ function Chat({ session: s, reset, show }) {
       </div>
       {status === "Resolved" &&
         (pending ? (
-          <aside>Yêu cầu mở lại đang chờ nhân viên duyệt.</aside>
+          <aside>Yêu cầu mở lại ticket đang chờ duyệt.</aside>
         ) : resolution ? (
           <form onSubmit={resolve} className="decision">
             {resolution === "reopen" ? (
               <label>
-                Lý do mở lại
+                Lý do mở lại ticket
                 <textarea required maxLength={1000} name="reason" />
               </label>
             ) : (
-              <p>Xác nhận vấn đề đã được giải quyết và đóng ticket này?</p>
+              <p>Bạn đã kiểm tra lại và muốn đóng ticket này?</p>
             )}
             <div className="row">
               <button type="button" disabled={busy} onClick={() => decide("")}>

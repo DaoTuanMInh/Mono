@@ -70,7 +70,7 @@ export default function Account({ account, refresh, panel, show }) {
           </p>
           <strong>{account.email}</strong>
           <div className="accountLinks">
-            {["Đơn hàng & hỗ trợ", "Giỏ hàng", "Yêu thích"].map((key) => (
+            {["Đơn hàng & ticket", "Giỏ hàng", "Yêu thích"].map((key) => (
               <button key={key} type="button" onClick={() => show(key)}>
                 {key}
                 <ArrowRight size={17} />
@@ -83,8 +83,8 @@ export default function Account({ account, refresh, panel, show }) {
           <p>
             {panel === "Đặt hàng"
               ? "Đăng nhập để gửi đơn hàng và nhận phản hồi qua chat."
-              : panel === "Hỗ trợ"
-                ? "Đăng nhập để tạo ticket và trò chuyện với nhân viên."
+              : panel === "Báo lỗi"
+                ? "Đăng nhập để báo lỗi website, theo dõi tiến độ sửa lỗi và trao đổi với đội phát triển."
                 : "Nhập email để đăng nhập hoặc tạo tài khoản Mono."}
           </p>
           <label>
@@ -110,7 +110,7 @@ export default function Account({ account, refresh, panel, show }) {
             <>
               <p>
                 Email chỉ dùng để liên hệ. Mỗi mã mới tạo một tài khoản riêng.
-                Giữ mã để mở lại đơn hàng và chat.
+                Giữ mã để xem lại đơn hàng và ticket đã gửi.
               </p>
               {sent ? (
                 <>

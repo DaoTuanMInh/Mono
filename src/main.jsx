@@ -144,9 +144,9 @@ function App() {
   const [account, setAccount] = useState(null);
   const protectedPanel = [
     "Đặt hàng",
-    "Hỗ trợ",
+    "Báo lỗi",
     "Tài khoản",
-    "Đơn hàng & hỗ trợ",
+    "Đơn hàng & ticket",
   ].includes(panel);
   async function refresh() {
     try {
@@ -229,7 +229,7 @@ function App() {
     setCart(next);
     show("Giỏ hàng");
   }
-  const nav = ["Trang chủ", "Sản phẩm", "Ưu đãi", "Bộ sưu tập", "Hỗ trợ"];
+  const nav = ["Trang chủ", "Sản phẩm", "Ưu đãi", "Bộ sưu tập", "Báo lỗi"];
   function visit(n, group = 0) {
     go(paths[n] + (group ? "?nhom=" + encodeURIComponent(tabs[group]) : ""));
   }
@@ -308,8 +308,9 @@ function App() {
             {!home && (
               <button
                 className="headerChat"
-                aria-label="Chat hỗ trợ"
-                onClick={() => show("Hỗ trợ")}
+                aria-label="Trao đổi về ticket"
+                title="Báo lỗi và trao đổi về ticket"
+                onClick={() => show("Báo lỗi")}
               >
                 <MessageCircleMore size={22} />
               </button>
@@ -410,7 +411,7 @@ function App() {
         )}
         {section === "Ưu đãi" && <Deals />}
         {section === "Giới thiệu" && <About visit={visit} />}
-        {section === "Hỗ trợ" && <Help show={show} />}
+        {section === "Báo lỗi" && <Help show={show} />}
         {section === "Bộ sưu tập" &&
           (kit ? (
             <Kit kit={kit} cart={cart} open={open} bundle={bundle} />
@@ -610,8 +611,9 @@ function App() {
       <Footer tabs={tabs} visit={visit} show={show} />
       <button
         className={home ? "chat" : "chat innerChat"}
-        aria-label="Chat hỗ trợ"
-        onClick={() => show("Hỗ trợ")}
+        aria-label="Trao đổi về ticket"
+        title="Báo lỗi và trao đổi về ticket"
+        onClick={() => show("Báo lỗi")}
       >
         <MessageCircleMore size={25} />
       </button>
@@ -635,7 +637,9 @@ function App() {
               <h2>
                 {protectedPanel && account && !account.email
                   ? "Đăng nhập"
-                  : panel}
+                  : panel === "Báo lỗi"
+                    ? "Ticket"
+                    : panel}
               </h2>
               <button aria-label="Đóng" onClick={closePanel}>
                 <X />
@@ -745,7 +749,7 @@ function App() {
                   refresh={refresh}
                   show={show}
                 />
-              ) : panel === "Đơn hàng & hỗ trợ" ? (
+              ) : panel === "Đơn hàng & ticket" ? (
                 <Tickets
                   key={account.owner || account.email}
                   account={account}
@@ -767,7 +771,7 @@ function App() {
                       setCoupon("");
                     }
                     setDirect(null);
-                    show("Hỗ trợ");
+                    show("Báo lỗi");
                   }}
                 />
               ))}

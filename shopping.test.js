@@ -74,7 +74,7 @@ test("shopping and demo checkout", async (t) => {
   await page.locator(".messages .me").waitFor();
   assert.match(await page.locator(".messages .me").innerText(), /3\.591\.000/);
   assert.match(await page.locator(".messages .me").innerText(), /Gọi trước/);
-  await click("Lịch sử yêu cầu");
+  await click("Lịch sử ticket");
   await click("Mua lại");
   await page.locator(".lineName").waitFor();
   await click("Đóng");
@@ -90,7 +90,7 @@ test("shopping and demo checkout", async (t) => {
   assert.equal(await page.locator(".lineName").innerText(), "Mono Air Max");
   await click("Đóng");
   await click("Tài khoản");
-  await page.locator(".accountLinks").getByText("Đơn hàng & hỗ trợ").click();
+  await page.locator(".accountLinks").getByText("Đơn hàng & ticket").click();
   assert.equal(await page.locator(".ticket").count(), 2);
   await page.locator(".ticket").last().getByText("Mở chat").click();
   await page.locator(".messages .me").waitFor();

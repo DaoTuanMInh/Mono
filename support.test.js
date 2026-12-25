@@ -284,15 +284,15 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
   assert.deepEqual(sent.attachmentIds, [attachmentId]);
   resolution = "Resolved";
   await page.reload();
-  await click("Chat hỗ trợ");
+  await click("Trao đổi về ticket");
   await page.getByText("Chào bạn").waitFor();
   assert.equal(refresh, 2);
   await click("Yêu cầu mở lại");
   await page.locator("[name=reason]").fill("Chưa nhận được phản hồi");
   await click("Gửi lý do");
-  await page.getByText("Yêu cầu mở lại đang chờ nhân viên duyệt.").waitFor();
+  await page.getByText("Yêu cầu mở lại ticket đang chờ duyệt.").waitFor();
   assert.equal(reopenReason, "Chưa nhận được phản hồi");
-  await click("Lịch sử yêu cầu");
+  await click("Lịch sử ticket");
   await page.getByText("Đã tiếp nhận").waitFor();
   assert.equal(await page.locator(".ticket").count(), 1);
   await click("Mở chat");
@@ -325,7 +325,7 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
     (await other.request.post(url, { data: { ticketId, proof } })).status(),
     403,
   );
-  await click("Yêu cầu mới");
+  await click("Ticket mới");
   const type = page.locator('select[name="type"]');
   const priority = page.locator('select[name="priority"]');
   assert.equal(await type.inputValue(), "");
@@ -355,7 +355,7 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
     await page.locator("[name=" + key + "]").fill(value);
   await type.selectOption("Bug");
   await priority.selectOption("Urgent");
-  await click("Tạo ticket và chat");
+  await click("Gửi ticket");
   await page.getByText("Chào bạn").waitFor();
   assert.equal(created.ticket.type, "Bug");
   assert.equal(created.ticket.priority, "Urgent");
@@ -365,7 +365,7 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
   await click("Đăng xuất");
   await page.getByRole("heading", { name: "Đăng nhập" }).waitFor();
   await click("Đóng");
-  await click("Chat hỗ trợ");
+  await click("Trao đổi về ticket");
   await page.getByRole("button", { name: "Nhận mã đăng nhập" }).waitFor();
   const shop = await browser.newPage({
     viewport: { width: 1280, height: 850 },
@@ -398,7 +398,8 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
   assert.equal(await shop.locator(".new").count(), 0);
   await shop.locator("footer").getByText("Giới thiệu Mono").click();
   await shop.locator(".about").waitFor();
-  await shop.locator("nav").getByText("Hỗ trợ").click();
-  await shop.getByText("Mở ticket và chat").click();
+  await shop.locator("nav").getByText("Báo lỗi").click();
+  await shop.getByText("2. Mô tả cách tái hiện").waitFor();
+  await shop.getByText("Tạo ticket báo lỗi").click();
   await shop.getByRole("heading", { name: "Đăng nhập" }).waitFor();
 });

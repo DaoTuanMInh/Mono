@@ -15,7 +15,8 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { catalog, money } from "./catalog";
-import { Guide } from "./Footer";
+
+import { startReport } from "./Footer";
 import "./pages.css";
 
 export const paths = {
@@ -23,7 +24,7 @@ export const paths = {
   "Sản phẩm": "/san-pham",
   "Ưu đãi": "/uu-dai",
   "Bộ sưu tập": "/bo-suu-tap",
-  "Hỗ trợ": "/ho-tro",
+  "Báo lỗi": "/ho-tro",
   "Giới thiệu": "/gioi-thieu",
 };
 export const slug = (p) => p.name.toLowerCase().replaceAll(" ", "-");
@@ -172,15 +173,9 @@ export function ProductPage({
             phí vận chuyển qua chat sau khi nhận đơn.
           </p>
         </details>
-        <button
-          className="ask"
-          onClick={() => {
-            sessionStorage.removeItem("monoChat");
-            show("Hỗ trợ");
-          }}
-        >
+        <button className="ask" onClick={() => startReport(show)}>
           <MessageCircleMore size={19} />
-          Hỏi về sản phẩm
+          Báo lỗi trên trang này
           <ArrowUpRight size={17} />
         </button>
       </div>
@@ -309,21 +304,44 @@ export function Help({ show }) {
     <section className="helpPage">
       <div className="helpHead">
         <div>
-          <small>Trung tâm hỗ trợ</small>
-          <h1>Mono có thể giúp gì?</h1>
+          <small>Kiểm thử website Mono</small>
+          <h1>Báo lỗi website</h1>
           <p>
-            Đăng nhập để gửi yêu cầu mới hoặc tiếp tục trò chuyện về đơn hàng.
+            Gửi ticket cho đội phát triển khi bạn phát hiện lỗi trong lúc kiểm
+            thử. Theo dõi phản hồi và kiểm tra lại sau khi có bản sửa.
           </p>
         </div>
-        <button className="primary" onClick={() => show("Hỗ trợ")}>
+        <button className="primary" onClick={() => startReport(show)}>
           <MessageCircleMore size={20} />
-          Mở ticket và chat
+          Tạo ticket báo lỗi
         </button>
       </div>
-      <button className="historyLink" onClick={() => show("Đơn hàng & hỗ trợ")}>
-        Xem đơn hàng và ticket của tôi <ArrowUpRight size={17} />
+      <button className="historyLink" onClick={() => show("Đơn hàng & ticket")}>
+        Xem ticket đã gửi <ArrowUpRight size={17} />
       </button>
-      <Guide show={show} inline />
+      <div className="guide">
+        <section>
+          <h3>1. Xác định lỗi</h3>
+          <p>
+            Ghi lại đường dẫn, thiết bị và trình duyệt. Đặt tiêu đề nêu rõ chức
+            năng nào gặp lỗi và điều gì đã xảy ra.
+          </p>
+        </section>
+        <section>
+          <h3>2. Mô tả cách tái hiện</h3>
+          <p>
+            Liệt kê từng bước thao tác. Nêu kết quả thực tế và kết quả mong đợi.
+            Sau khi gửi, bạn có thể thêm ảnh đã che dữ liệu cá nhân.
+          </p>
+        </section>
+        <section>
+          <h3>3. Kiểm tra bản sửa</h3>
+          <p>
+            Khi đội phát triển báo đã sửa, hãy thử lại các bước cũ. Nếu lỗi vẫn
+            còn, yêu cầu mở lại ticket và gửi kết quả mới.
+          </p>
+        </section>
+      </div>
     </section>
   );
 }

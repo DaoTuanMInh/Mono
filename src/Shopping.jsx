@@ -394,14 +394,14 @@ export function Tickets({ account, show, reorder }) {
       ...ticket,
       owner: account.owner || account.email,
     });
-    show("Hỗ trợ");
+    show("Báo lỗi");
   }
   return (
     <div className="orders">
       <p>
         {account.demo
           ? "Bản thử lưu lịch sử trong tab này đến khi đăng xuất."
-          : "Trạng thái bên dưới là tiến độ xử lý ticket trên PSP."}
+          : "Mở ticket để xem phản hồi, bổ sung thông tin hoặc báo kết quả kiểm tra lại."}
       </p>
       <input
         type="search"
@@ -465,10 +465,10 @@ export function Tickets({ account, show, reorder }) {
         className="primary"
         onClick={() => {
           sessionStorage.removeItem("monoChat");
-          show("Hỗ trợ");
+          show("Báo lỗi");
         }}
       >
-        Tạo yêu cầu mới <Plus size={18} />
+        Báo lỗi mới <Plus size={18} />
       </button>
     </div>
   );
