@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "vite";
 import { chromium } from "playwright";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHmac } from "node:crypto";
 
 test("PSP-only sign-in, same-email isolation, logout and re-entry", async (t) => {
   for (const key of Object.keys(process.env))
@@ -35,6 +35,8 @@ test("PSP-only sign-in, same-email isolation, logout and re-entry", async (t) =>
   const email = "shop@example.com";
   await page.locator("[name=email]").fill(email);
   await click("Lần đầu sử dụng? Tạo mã cá nhân");
+  await page.locator("[name=name]").fill("Nguyễn Minh");
+  await click("Tạo mã cá nhân");
   const code = await page.getByLabel("Mã cá nhân của bạn").inputValue();
   assert.equal(
     (
@@ -49,7 +51,9 @@ test("PSP-only sign-in, same-email isolation, logout and re-entry", async (t) =>
   await click("Đăng xuất");
   await page.locator("[name=email]").waitFor();
   assert.equal(await owner(), undefined);
-  const second = await (await post({ action: "issue", email })).json();
+  const second = await (
+    await post({ action: "issue", email, name: "Tester 2" })
+  ).json();
   assert.equal(
     (
       await post({ action: "verify", email, code: second.personalCode })
@@ -59,4 +63,20 @@ test("PSP-only sign-in, same-email isolation, logout and re-entry", async (t) =>
   assert.notEqual(await owner(), first);
   assert.equal((await post({ action: "verify", email, code })).status(), 200);
   assert.equal(await owner(), first);
+  const profile = async () => (await (await page.request.get(url)).json()).name;
+  assert.equal(await profile(), "Nguyễn Minh");
+  const id = "a".repeat(22);
+  const legacy =
+    id +
+    "." +
+    createHmac("sha256", process.env.PSP_HMAC_SECRET)
+      .update("mono-v1:access:" + JSON.stringify([id, email]))
+      .digest("base64url");
+  await post({ action: "verify", email, code: legacy });
+  assert.equal(await profile(), "");
+  assert.equal((await post({ action: "profile", name: "  " })).status(), 400);
+  await post({ action: "profile", name: "Tester cũ" });
+  await post({ action: "logout" });
+  await post({ action: "verify", email, code: legacy });
+  assert.equal(await profile(), "Tester cũ");
 });

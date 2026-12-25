@@ -13,6 +13,7 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
     refresh = 0,
     sent,
     guest;
+  const profiles = new Map();
   const psp = http(async (req, res) => {
     const h = req.headers;
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -27,9 +28,14 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
     if (req.url.startsWith("/auth/v1/")) {
       res.setHeader("Content-Type", "application/json");
       if (req.url.includes("/otp")) return res.end("{}");
-      const email = raw ? JSON.parse(raw).email : h.authorization.slice(7);
+      const email =
+        req.method === "POST"
+          ? JSON.parse(raw).email
+          : h.authorization.slice(7);
+      if (req.method === "PUT") profiles.set(email, JSON.parse(raw).data);
       const user = {
         id: email,
+        user_metadata: profiles.get(email),
         email,
         email_confirmed_at: new Date().toISOString(),
       };
@@ -259,9 +265,9 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
   await click("Nhận mã đăng nhập");
   await page.locator("[name=code]").fill("123456");
   await click("Đăng nhập");
+  await page.locator("[name=name]").fill("Tester Mono");
+  await click("Lưu họ tên");
   for (const [key, value] of Object.entries({
-    name: "Test",
-
     phone: "0912345678",
     address: "Test address",
   }))
@@ -347,16 +353,16 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
     );
   }
   for (const [key, value] of Object.entries({
-    name: "Test",
-
     title: "Test",
     description: "Không mở được trang sản phẩm",
   }))
     await page.locator("[name=" + key + "]").fill(value);
+  assert.equal(await page.locator("[name=name]").count(), 0);
   await type.selectOption("Bug");
   await priority.selectOption("Urgent");
   await click("Gửi ticket");
   await page.getByText("Chào bạn").waitFor();
+  assert.equal(created.requester.fullName, "Tester Mono");
   assert.equal(created.ticket.type, "Bug");
   assert.equal(created.ticket.priority, "Urgent");
   assert.equal(created.ticket.description, "Không mở được trang sản phẩm");

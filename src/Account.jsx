@@ -28,19 +28,37 @@ export default function Account({ account, refresh, panel, show }) {
     [error, fail] = useState(""),
     [busy, wait] = useState(false);
   const [copied, setCopied] = useState(false);
-  async function submit(e, issue = false) {
+  const [registering, register] = useState(false);
+  const complete = account.email && !account.name;
+  const nameField = (
+    <label>
+      Họ và tên *
+      <input
+        name="name"
+        required
+        maxLength={100}
+        autoComplete="name"
+        pattern=".*\S.*"
+      />
+    </label>
+  );
+  async function submit(e) {
     e.preventDefault();
+    const name = e.currentTarget.elements.namedItem("name")?.value;
     const code = e.target.elements?.code?.value;
     wait(true);
     fail("");
     try {
-      if (account.email) {
+      if (complete) {
+        await api({ action: "profile", name });
+        await refresh();
+      } else if (account.email) {
         await api({ action: "logout" });
         clearTickets();
         localStorage.setItem("monoSessionChange", crypto.randomUUID());
         await refresh();
-      } else if (account.personal && issue) {
-        setSent(await api({ action: "issue", email }));
+      } else if (account.personal && registering && !sent) {
+        setSent(await api({ action: "issue", email, name }));
         setCopied(false);
       } else if (sent || account.personal) {
         await api({
@@ -49,6 +67,7 @@ export default function Account({ account, refresh, panel, show }) {
           code: sent?.personalCode || code,
         });
         clearTickets();
+        register(false);
         setSent(null);
         localStorage.setItem("monoSessionChange", crypto.randomUUID());
         await refresh();
@@ -61,8 +80,27 @@ export default function Account({ account, refresh, panel, show }) {
   }
   return (
     <form onSubmit={submit}>
-      {account.email ? (
+      {complete ? (
         <>
+          <p>
+            Bổ sung họ tên cho {account.email}. Mono sẽ dùng tên này cho các
+            ticket và đơn hàng sau.
+          </p>
+          {nameField}
+          <button
+            type="button"
+            onClick={async () => {
+              await api({ action: "logout" });
+              clearTickets();
+              await refresh();
+            }}
+          >
+            Đổi tài khoản
+          </button>
+        </>
+      ) : account.email ? (
+        <>
+          <strong>{account.name}</strong>
           <p>
             {account.personal
               ? "Email liên hệ chưa xác minh"
@@ -139,6 +177,20 @@ export default function Account({ account, refresh, panel, show }) {
                     Quay lại
                   </button>
                 </>
+              ) : registering ? (
+                <>
+                  {nameField}
+                  <button
+                    type="button"
+                    className="historyLink"
+                    onClick={() => {
+                      register(false);
+                      fail("");
+                    }}
+                  >
+                    Đã có mã? Đăng nhập
+                  </button>
+                </>
               ) : (
                 <>
                   <label>
@@ -153,9 +205,9 @@ export default function Account({ account, refresh, panel, show }) {
                   <button
                     type="button"
                     className="historyLink"
-                    onClick={(e) => {
-                      if (e.currentTarget.form.reportValidity())
-                        submit(e, true);
+                    onClick={() => {
+                      register(true);
+                      fail("");
                     }}
                     disabled={busy}
                   >
@@ -196,11 +248,15 @@ export default function Account({ account, refresh, panel, show }) {
       <button className="primary" disabled={busy}>
         {busy
           ? "Đang xử lý…"
-          : account.email
-            ? "Đăng xuất"
-            : sent || account.personal
-              ? "Đăng nhập"
-              : "Nhận mã đăng nhập"}
+          : complete
+            ? "Lưu họ tên"
+            : account.email
+              ? "Đăng xuất"
+              : registering && !sent
+                ? "Tạo mã cá nhân"
+                : sent || account.personal
+                  ? "Đăng nhập"
+                  : "Nhận mã đăng nhập"}
         <ArrowRight size={18} />
       </button>
     </form>

@@ -93,7 +93,7 @@ export default async function handler(req, res) {
   }
   if (!account) return;
   const user = "mono_" + hash(account.id).slice(0, 32);
-  const input = { ...req.body, email: account.email };
+  const input = { ...req.body, email: account.email, name: account.name };
   const sign = (s) => createHmac("sha256", secret).update(s).digest("hex");
   const proof = (id) => sign("mono-ticket:" + user + ":" + id);
   const id = input.ticketId;

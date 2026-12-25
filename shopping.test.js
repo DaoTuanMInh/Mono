@@ -67,6 +67,7 @@ test("shopping and demo checkout", async (t) => {
   await page.locator("[name=code]").fill(code);
   await click("Đăng nhập");
   await page.locator("[name=name]").fill("Demo");
+  await click("Lưu họ tên");
   await page.locator("[name=address]").fill("Demo address");
   await page.locator("[name=phone]").fill("0912345678");
   await page.locator("[name=note]").fill("Gọi trước");
@@ -80,7 +81,7 @@ test("shopping and demo checkout", async (t) => {
   await click("Đóng");
   await page.goto(base + "san-pham/mono-buds-pro");
   await page.locator(".buySingle").click();
-  await page.locator("[name=name]").fill("Demo");
+  assert.equal(await page.locator("[name=name]").count(), 0);
   await page.locator("[name=address]").fill("Demo address");
   await page.locator("[name=phone]").fill("0912345678");
   await click("Gửi đơn hàng");

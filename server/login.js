@@ -7,7 +7,13 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 const pending = new Map(),
+  demoNames = new Map(),
   sessions = new Map();
+function fullName(value) {
+  if (typeof value !== "string") return "";
+  const name = value.trim().replace(/\s+/g, " ");
+  return name.length <= 100 ? name : "";
+}
 export async function login(req, res, send, demo) {
   const { SUPABASE_URL: url, SUPABASE_PUBLISHABLE_KEY: key } = process.env;
   const local =
@@ -34,10 +40,11 @@ export async function login(req, res, send, demo) {
   const cookie = req.headers.cookie?.match(
     /(?:^|; *)mono_session=([^;]+)/,
   )?.[1];
-  const setCookie = (token, seconds) =>
+  const setCookie = (token, seconds, key = "mono_session") =>
     res.setHeader(
       "Set-Cookie",
-      "mono_session=" +
+      key +
+        "=" +
         token +
         "; Path=/; HttpOnly; SameSite=Lax; Max-Age=" +
         seconds +
@@ -46,6 +53,9 @@ export async function login(req, res, send, demo) {
           : ""),
     );
   const { action, email: raw, code } = req.body || {};
+  const name = fullName(req.body?.name);
+  if (req.method === "POST" && ["profile", "issue"].includes(action) && !name)
+    return send(400, { error: "Vui lòng nhập họ và tên (tối đa 100 ký tự)." });
   if (req.method === "POST" && action === "logout") {
     sessions.delete(cookie);
     setCookie("", 0);
@@ -68,20 +78,38 @@ export async function login(req, res, send, demo) {
         return send(400, { error: "Email chưa hợp lệ." });
       if (action === "issue") {
         const id = randomBytes(16).toString("base64url");
+        const encoded = Buffer.from(name).toString("base64url");
         return send(200, {
-          personalCode: id + "." + mac("access", JSON.stringify([id, email])),
+          personalCode: [
+            id,
+            mac("access", JSON.stringify([id, email, encoded])),
+            encoded,
+          ].join("."),
         });
       }
-      const [id, tag] = typeof code === "string" ? code.trim().split(".") : [];
+      const parts = typeof code === "string" ? code.trim().split(".") : [];
+      const [id, tag, encoded] = parts;
       if (
+        parts.length > 3 ||
         !/^[\w-]{22}$/.test(id) ||
-        !valid(tag, mac("access", JSON.stringify([id, email])))
+        !valid(
+          tag,
+          mac(
+            "access",
+            JSON.stringify(
+              encoded === undefined ? [id, email] : [id, email, encoded],
+            ),
+          ),
+        )
       )
         return send(401, { error: "Email hoặc mã cá nhân không đúng." });
       const payload = Buffer.from(
         JSON.stringify({
           id: "personal:" + id,
           email,
+          name: encoded
+            ? fullName(Buffer.from(encoded, "base64url").toString())
+            : "",
           expires: Date.now() + 3600000,
         }),
       ).toString("base64url");
@@ -94,6 +122,26 @@ export async function login(req, res, send, demo) {
       const session = JSON.parse(Buffer.from(payload, "base64url").toString());
       if (session.expires > Date.now()) account = session;
     }
+    // Legacy codes have no profile. Keep the name bound to this identity across logins.
+    if (account && !account.name) {
+      const key = "mono_profile_" + account.id.slice("personal:".length);
+      const saved = req.headers.cookie
+        ?.split(/;\s*/)
+        .find((c) => c.startsWith(key + "="))
+        ?.slice(key.length + 1);
+      const [value, signature] = (saved || "").split(".");
+      if (value && valid(signature, mac("profile", key + "." + value)))
+        account.name = fullName(Buffer.from(value, "base64url").toString());
+      if (req.method === "POST" && action === "profile" && !account.name) {
+        const encoded = Buffer.from(name).toString("base64url");
+        setCookie(
+          encoded + "." + mac("profile", key + "." + encoded),
+          31536000,
+          key,
+        );
+        return send(200, { ok: true });
+      }
+    }
     if (req.method === "GET")
       return send(200, {
         demo,
@@ -101,9 +149,11 @@ export async function login(req, res, send, demo) {
         personal,
         email: account?.email || null,
         owner: account?.id,
+        name: account?.name || "",
       });
     if (!account || action === "otp")
       return send(401, { error: "Vui lòng đăng nhập bằng mã cá nhân." });
+    if (action === "profile") return send(200, { ok: true });
     return account;
   }
   if (req.method === "POST" && ["otp", "verify"].includes(action)) {
@@ -168,13 +218,47 @@ export async function login(req, res, send, demo) {
       if (data.user?.email_confirmed_at) account = data.user;
     }
   }
+  if (account)
+    account.name = fullName(
+      local
+        ? demoNames.get(account.id)
+        : account.user_metadata?.full_name || account.user_metadata?.name,
+    );
   if (req.method === "GET") {
-    send(200, { demo, local, email: account?.email || null });
+    send(200, {
+      demo,
+      local,
+      email: account?.email || null,
+      name: account?.name || "",
+    });
     return;
   }
   if (!account?.email) {
     send(401, { error: "Vui lòng đăng nhập để tiếp tục." });
     return;
+  }
+  if (action === "profile") {
+    if (!account.name) {
+      if (local) demoNames.set(account.id, name);
+      else {
+        const result = await fetch(new URL("/auth/v1/user", url), {
+          method: "PUT",
+          headers: {
+            apikey: key,
+            Authorization: "Bearer " + cookie,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ data: { full_name: name } }),
+          redirect: "error",
+          signal: AbortSignal.timeout(10000),
+        });
+        if (!result.ok)
+          return send(502, {
+            error: "Không lưu được họ tên. Vui lòng thử lại.",
+          });
+      }
+    }
+    return send(200, { ok: true });
   }
   return account;
 }

@@ -85,22 +85,12 @@ export default function Support({
           có thể thêm ảnh chụp màn hình sau khi gửi ticket.
         </p>
       )}
-      <label>
-        {order ? "Họ và tên *" : "Người báo lỗi *"}
-        <input name="name" required maxLength={100} autoComplete="name" />
-      </label>
-      <label>
-        Email
-        <input
-          name="email"
-          value={config.email}
-          readOnly
-          type="email"
-          required
-          maxLength={200}
-          autoComplete="email"
-        />
-      </label>
+      <p style={{ overflowWrap: "anywhere" }}>
+        {order ? "Người đặt hàng" : "Người báo lỗi"} ·{" "}
+        <strong>{config.name}</strong>
+        <br />
+        {config.email}
+      </p>
       {order ? (
         <>
           <label>

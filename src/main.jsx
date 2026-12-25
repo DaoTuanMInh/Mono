@@ -637,9 +637,11 @@ function App() {
               <h2>
                 {protectedPanel && account && !account.email
                   ? "Đăng nhập"
-                  : panel === "Báo lỗi"
-                    ? "Ticket"
-                    : panel}
+                  : protectedPanel && account?.email && !account.name
+                    ? "Hoàn tất đăng ký"
+                    : panel === "Báo lỗi"
+                      ? "Ticket"
+                      : panel}
               </h2>
               <button aria-label="Đóng" onClick={closePanel}>
                 <X />
@@ -742,7 +744,7 @@ function App() {
                   {account.error}
                   <button onClick={refresh}>Thử lại</button>
                 </aside>
-              ) : !account.email || panel === "Tài khoản" ? (
+              ) : !account.email || !account.name || panel === "Tài khoản" ? (
                 <Account
                   panel={panel}
                   account={account}
