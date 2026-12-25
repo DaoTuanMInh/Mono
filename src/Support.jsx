@@ -83,7 +83,7 @@ export default function Support({
         <p>Gửi yêu cầu để bắt đầu trò chuyện với đội ngũ Mono.</p>
       )}
       <label>
-        Họ và tên
+        Họ và tên *
         <input name="name" required maxLength={100} autoComplete="name" />
       </label>
       <label>
@@ -137,18 +137,50 @@ export default function Support({
       ) : (
         <>
           <label>
-            Chủ đề
+            Tiêu đề *
             <input
               name="title"
-              defaultValue={product ? "Tư vấn " + product : ""}
               required
-              maxLength={150}
-              placeholder="Ví dụ: Tư vấn sản phẩm"
+              maxLength={500}
+              placeholder={
+                product ? "Ví dụ: Tư vấn " + product : "Tóm tắt yêu cầu của bạn"
+              }
             />
           </label>
+          <div className="ticketOptions">
+            <label>
+              Loại yêu cầu *
+              <select name="type" defaultValue="" required>
+                <option disabled value="">
+                  Chọn loại
+                </option>
+                <option value="Bug">Lỗi (Bug)</option>
+                <option value="Question">Câu hỏi</option>
+                <option value="Request">Yêu cầu</option>
+              </select>
+            </label>
+            <label>
+              Mức ưu tiên *
+              <select name="priority" defaultValue="" required>
+                <option disabled value="">
+                  Chọn mức
+                </option>
+                <option value="Low">Thấp</option>
+                <option value="Medium">Trung bình</option>
+                <option value="High">Cao</option>
+                <option value="Urgent">Khẩn cấp</option>
+              </select>
+            </label>
+          </div>
           <label>
-            Nội dung
-            <textarea name="description" required maxLength={4000} />
+            Mô tả chi tiết *
+            <textarea
+              name="description"
+              required
+              maxLength={4000}
+              rows={4}
+              placeholder="Mô tả vấn đề và cách bạn muốn được hỗ trợ"
+            />
           </label>
         </>
       )}

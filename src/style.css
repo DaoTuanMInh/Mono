@@ -265,7 +265,28 @@ form label {
   font-size: 14px;
   font-weight: 700;
 }
+.ticketOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 12px;
+}
+.ticketOptions label {
+  margin: 0;
+  min-width: 0;
+}
+.ticketOptions select {
+  font: inherit;
+  background: white;
+  color: inherit;
+}
+.ticketOptions select:invalid {
+  color: #646970;
+}
+.ticketOptions select option {
+  color: var(--ink);
+}
 form input,
+.ticketOptions label select,
 textarea {
   display: block;
   width: 100%;

@@ -15,7 +15,7 @@ function ticket(input, externalId, demo) {
     email: field("email", 200),
   };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(requester.email)) throw Error("email");
-  let title, description, type;
+  let title, description, type, priority;
   if (input.cart) {
     const items = orderLines(input.cart);
     const discount = discountFor(items, input.coupon, demo);
@@ -44,14 +44,21 @@ function ticket(input, externalId, demo) {
       ...(note ? ["Ghi chú: " + note] : []),
     ].join("\n");
     type = "Request";
+    priority = "Medium";
   } else {
-    title = field("title", 150);
+    title = field("title", 500);
     description = field("description", 4000);
-    type = "Question";
+    type = field("type", 12);
+    priority = field("priority", 12);
+    if (
+      !["Bug", "Question", "Request"].includes(type) ||
+      !["Low", "Medium", "High", "Urgent"].includes(priority)
+    )
+      throw Error("Invalid ticket options");
   }
   return {
     requester,
-    ticket: { title, description, type, priority: "Medium", attachmentIds: [] },
+    ticket: { title, description, type, priority, attachmentIds: [] },
     issueChatToken: true,
   };
 }

@@ -272,13 +272,11 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
   assert.match(created.ticket.description, /Mono Book 14/);
   assert.equal(refresh, 1);
   await page.locator("[name=content]").fill("Test message");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "invoice.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from("%PDF-test"),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "invoice.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-test"),
+  });
   await page.getByText("invoice.pdf").waitFor();
   await click("Gửi");
   await page.getByText("Test message").waitFor();
@@ -328,16 +326,40 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
     403,
   );
   await click("Yêu cầu mới");
+  const type = page.locator('select[name="type"]');
+  const priority = page.locator('select[name="priority"]');
+  assert.equal(await type.inputValue(), "");
+  assert.equal(await priority.inputValue(), "");
+  const draft = {
+    name: "Test",
+    title: "Test",
+    description: "Test",
+    requestId: randomUUID(),
+  };
+  for (const opts of [
+    {},
+    { type: "Bug", priority: "Unknown" },
+    { type: "Unknown", priority: "High" },
+  ]) {
+    assert.equal(
+      (await page.request.post(url, { data: { ...draft, ...opts } })).status(),
+      400,
+    );
+  }
   for (const [key, value] of Object.entries({
     name: "Test",
 
     title: "Test",
-    description: "Question",
+    description: "Không mở được trang sản phẩm",
   }))
     await page.locator("[name=" + key + "]").fill(value);
+  await type.selectOption("Bug");
+  await priority.selectOption("Urgent");
   await click("Tạo ticket và chat");
   await page.getByText("Chào bạn").waitFor();
-  assert.equal(created.ticket.type, "Question");
+  assert.equal(created.ticket.type, "Bug");
+  assert.equal(created.ticket.priority, "Urgent");
+  assert.equal(created.ticket.description, "Không mở được trang sản phẩm");
   await click("Đóng");
   await click("Tài khoản");
   await click("Đăng xuất");
