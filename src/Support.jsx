@@ -17,7 +17,7 @@ export default function Support({
   show,
 }) {
   const [session, setSession] = useState(() =>
-    order ? null : readSession(config.email),
+    order ? null : readSession(config.owner || config.email),
   );
   const [error, fail] = useState(""),
     [busy, wait] = useState(false);
@@ -36,7 +36,7 @@ export default function Support({
     try {
       const s = await api({ ...data, requestId });
       try {
-        rememberTicket(s, config.email, order ? cart : null);
+        rememberTicket(s, config.owner || config.email, order ? cart : null);
       } catch {
         sessionStorage.removeItem("monoChat");
       }

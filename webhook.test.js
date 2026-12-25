@@ -95,4 +95,10 @@ test("PSP webhook: test, signatures, rotation, retries, inbox and storage failur
   assert.deepEqual(await Promise.all([send(), send()]), [200, 200]);
   assert.equal(rows.size, 2);
   assert.equal(rows.get(event.eventId).ticket_status, "InProgress");
+  delete process.env.SUPABASE_URL;
+  assert.equal(await send(), 503);
+  delete process.env.SUPABASE_SECRET_KEY;
+  delete process.env.SUPABASE_PUBLISHABLE_KEY;
+  assert.equal(await send(), 200);
+  assert.equal(await send({ signingKey: "wrong" }), 401);
 });

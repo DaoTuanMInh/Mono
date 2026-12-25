@@ -37,7 +37,9 @@ export default {
       SUPABASE_URL: url,
       SUPABASE_SECRET_KEY: key,
     } = process.env;
-    if (!secret || !url || !key) return respond(503, "webhook_not_configured");
+    const verifyOnly = !url && !key && !process.env.SUPABASE_PUBLISHABLE_KEY;
+    if (!secret || (!verifyOnly && !(url && key)))
+      return respond(503, "webhook_not_configured");
     const headers = request.headers;
     const timestamp = headers.get("x-psp-timestamp") || "";
     const signatures = headers.get("x-psp-signature") || "";
@@ -73,6 +75,7 @@ export default {
         : !uuid.test(event.ticketId))
     )
       return respond(400, "invalid_event");
+    if (verifyOnly) return respond(200, "verified_without_storage");
     const status = event.data?.currentStatus ?? event.data?.status;
     const row = {
       event_id: event.eventId,

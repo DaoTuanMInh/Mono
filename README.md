@@ -11,7 +11,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Mở URL Vite in ra. Khi cả ba biến PSP để trống, trang chạy thử với chat mô phỏng và không chuyển đơn đi. Nếu chỉ cấu hình một phần, API báo lỗi. Để kết nối thật, sao chép .env.example thành .env.local và điền năm biến cho ticket và chat, thêm hai biến cho webhook nếu dùng rồi khởi động lại.
+Mở URL Vite in ra. Khi cả ba biến PSP để trống, trang chạy thử với chat mô phỏng và không chuyển đơn đi. Nếu chỉ cấu hình một phần, API báo lỗi. Để kết nối thật, sao chép .env.example thành .env.local và điền bốn biến PSP rồi khởi động lại.
 
 ## Dùng PSP trên máy với bản thử nghiệm Vercel
 
@@ -26,8 +26,8 @@ Mở URL Vite in ra. Khi cả ba biến PSP để trống, trang chạy thử v�
 ## Đưa lên Vercel
 
 1. Đưa mã nguồn đã giải nén lên kho Git riêng và chọn Import Project trong Vercel. Chọn thư mục gốc chứa package.json và api. Dùng preset Vite, lệnh build `npm run build`, đầu ra `dist`. Cần triển khai cả dự án để có hàm /api/support.
-2. Trong phần Environment Variables của dự án, thêm năm biến cho ticket và chat, cộng hai biến cuối bảng cho webhook cho môi trường cần chạy. Không thêm tiền tố VITE_. Triển khai lại sau mỗi thay đổi.
-3. Trên PSP, bật Integration và API Key, gắn đúng Product và Deployment. Thêm origin chính xác vào Allowed Origins, ví dụ `https://mono-example.vercel.app` và `http://127.0.0.1:5173` nếu dùng local. Nếu đổi tên miền hoặc dùng URL Preview khác, thêm origin tương ứng. Chat trực tiếp dùng SSE. Làm thêm các bước bên dưới để PSP gửi sự kiện nền cho Mono.
+2. Trong phần Environment Variables của dự án, chọn Production và nhập PSP_BASE_URL, PSP_API_KEY, PSP_HMAC_SECRET, PSP_WEBHOOK_SECRET. Bỏ trống toàn bộ nhóm SUPABASE_ để thử bằng mã cá nhân. Không thêm tiền tố VITE_. Triển khai lại sau mỗi thay đổi.
+3. Trên PSP, bật Integration và API Key, gắn đúng Product và Deployment. Thêm origin chính xác vào Allowed Origins, ví dụ `https://mono-example.vercel.app` và `http://127.0.0.1:5173` nếu dùng local. Nếu đổi tên miền hoặc dùng URL Preview khác, thêm origin tương ứng. Chat dùng SSE hoặc tải định kỳ trên Quick Tunnel. Làm thêm các bước bên dưới để PSP gửi sự kiện nền cho Mono.
 4. Với key thử nghiệm, chọn Hỗ trợ, đăng nhập bằng email rồi nhập họ tên, chủ đề, nội dung rồi tạo ticket. Kiểm tra mã ticket trong PSP và trả lời từ tài khoản nhân viên. Thử tải lại trang và mở chat. Thử đặt hàng riêng để kiểm tra số lượng và tổng tiền. Các thao tác này tạo ticket thật khi đã cấu hình.
 
 | Biến máy chủ | Giá trị |
@@ -41,6 +41,8 @@ Mở URL Vite in ra. Khi cả ba biến PSP để trống, trang chạy thử v�
 | SUPABASE_SECRET_KEY | Secret key Supabase phía máy chủ, dùng để ghi webhook |
 
 ## Webhook PSP trên Vercel
+
+Với bốn biến PSP, chỉ cần làm bước 2, 3 và gửi thử ở bước 5. API xác thực chữ ký, thời gian và cấu trúc sự kiện rồi trả HTTP 200 với mã `verified_without_storage`. Sự kiện đã nhận sẽ không được lưu hoặc phát lại sau khi bật lưu trữ. Lịch sử vẫn lấy từ PSP. Để bật OTP và lưu sự kiện, cấu hình đủ ba biến SUPABASE_ và thực hiện toàn bộ các bước sau.
 
 1. Trong Supabase → SQL Editor, chạy [supabase/psp-webhook.sql](supabase/psp-webhook.sql) một lần để tạo bảng mono_psp_events. API chỉ dùng bảng này để ghi nhận sự kiện phía máy chủ. Giữ RLS và không cấp quyền cho anon hoặc authenticated.
 2. Lấy tên miền Production thực tế của Mono trong Vercel → Domains. Trong PSP → Integration → Webhook Callback URL điền `https://<ten-mien-production>/api/psp-webhook`. Dùng HTTPS công khai, không thêm dấu / ở cuối, không chuyển hướng, không dùng localhost hoặc trang yêu cầu đăng nhập Vercel. Allowed Origins vẫn chỉ là origin website, không nối đường dẫn webhook.
@@ -61,8 +63,9 @@ Mono đối chiếu chữ ký HMAC-SHA256 trên timestamp và byte gốc, so kh�
 ## Đăng nhập
 
 - Trên máy local khi bỏ trống tất cả biến, chọn Tài khoản hoặc Hỗ trợ, nhập email và bấm Nhận mã đăng nhập. Nhập mã thử hiển thị trên trang. Mã có hạn 5 phút và phiên demo mất khi máy chủ khởi động lại. Không dùng chế độ này để xác minh danh tính thật.
-- Trên Vercel hoặc khi có cấu hình PSP, bắt buộc cấu hình Supabase. Bật Email trong Authentication, cho phép đăng ký nếu cần khách hàng mới. Sửa mẫu Magic Link để nội dung email chứa mã `{{ .Token }}`. Cấu hình SMTP cho khách hàng ngoài nhóm dự án. Xem [hướng dẫn OTP email của Supabase](https://supabase.com/docs/guides/auth/auth-email-passwordless).
-- Website nhận mã OTP, máy chủ xác minh và lưu access token trong cookie HttpOnly. Sau khi hết hạn, khách đăng nhập lại. Máy chủ lấy email và ID tài khoản từ Supabase khi tạo ticket hoặc cấp lại token. Đăng xuất xóa cookie và đóng chat trên trang. Token PSP đã phát có thể còn hiệu lực đến khi hết hạn (15 phút).
+- Với bốn biến PSP, vào Tài khoản, nhập email liên hệ, chọn Tạo mã cá nhân, lưu mã an toàn rồi đăng nhập. Phiên kéo dài 1 giờ. Dùng lại email và mã cũ để xem lịch sử. Mỗi lần tạo mã sẽ tạo danh tính riêng. Không có khôi phục mã. Đổi PSP_HMAC_SECRET sẽ vô hiệu hóa mã và phiên cũ. Email chưa được xác minh nên chỉ dùng cho kiểm thử với dữ liệu thử nghiệm.
+- Để dùng OTP cho khách thật, cấu hình Supabase trước khi mở bán. Tài khoản OTP tách biệt với mã thử. Bật Email trong Authentication, cho phép đăng ký nếu cần khách hàng mới. Sửa mẫu Magic Link để nội dung email chứa mã `{{ .Token }}`. Cấu hình SMTP cho khách hàng ngoài nhóm dự án. Xem [hướng dẫn OTP email của Supabase](https://supabase.com/docs/guides/auth/auth-email-passwordless).
+- Khi bật Supabase, website nhận mã OTP, máy chủ xác minh và lưu access token trong cookie HttpOnly. Sau khi hết hạn, khách đăng nhập lại. Máy chủ lấy email và ID tài khoản từ Supabase khi tạo ticket hoặc cấp lại token. Đăng xuất xóa cookie và đóng chat trên trang. Token PSP đã phát có thể còn hiệu lực đến khi hết hạn (15 phút).
 - Cần đăng nhập để gửi đơn vì đơn hàng cũng tạo ticket. Giỏ hàng và yêu thích dùng chung trên cùng trình duyệt, kể cả sau đăng xuất.
 
 ## Phạm vi

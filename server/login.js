@@ -1,5 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
-import { randomInt, randomUUID } from "node:crypto";
+import {
+  randomInt,
+  randomUUID,
+  randomBytes,
+  createHmac,
+  timingSafeEqual,
+} from "node:crypto";
 const pending = new Map(),
   sessions = new Map();
 export async function login(req, res, send, demo) {
@@ -10,19 +16,21 @@ export async function login(req, res, send, demo) {
     !key &&
     !process.env.VERCEL &&
     ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress);
-  if (!local && !(key && url)) {
+  const personal = !demo && !url && !key && !process.env.SUPABASE_SECRET_KEY;
+  if (!local && !personal && !(key && url)) {
     send(503, { error: "Chưa cấu hình đăng nhập Supabase." });
     return;
   }
-  const auth = local
-    ? null
-    : createClient(url, key, {
-        auth: {
-          persistSession: false,
-          autoRefreshToken: false,
-          detectSessionInUrl: false,
-        },
-      }).auth;
+  const auth =
+    local || personal
+      ? null
+      : createClient(url, key, {
+          auth: {
+            persistSession: false,
+            autoRefreshToken: false,
+            detectSessionInUrl: false,
+          },
+        }).auth;
   const cookie = req.headers.cookie?.match(
     /(?:^|; *)mono_session=([^;]+)/,
   )?.[1];
@@ -43,6 +51,60 @@ export async function login(req, res, send, demo) {
     setCookie("", 0);
     send(200, { ok: true });
     return;
+  }
+  if (personal) {
+    // Each issued code represents a separate identity, even for the same contact email.
+    const mac = (purpose, value) =>
+      createHmac("sha256", process.env.PSP_HMAC_SECRET)
+        .update("mono-v1:" + purpose + ":" + value)
+        .digest("base64url");
+    const valid = (a, b) =>
+      typeof a === "string" &&
+      /^[\w-]{43}$/.test(a) &&
+      timingSafeEqual(Buffer.from(a), Buffer.from(b));
+    if (req.method === "POST" && ["issue", "verify"].includes(action)) {
+      const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+      if (email.length > 200 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+        return send(400, { error: "Email chưa hợp lệ." });
+      if (action === "issue") {
+        const id = randomBytes(16).toString("base64url");
+        return send(200, {
+          personalCode: id + "." + mac("access", JSON.stringify([id, email])),
+        });
+      }
+      const [id, tag] = typeof code === "string" ? code.trim().split(".") : [];
+      if (
+        !/^[\w-]{22}$/.test(id) ||
+        !valid(tag, mac("access", JSON.stringify([id, email])))
+      )
+        return send(401, { error: "Email hoặc mã cá nhân không đúng." });
+      const payload = Buffer.from(
+        JSON.stringify({
+          id: "personal:" + id,
+          email,
+          expires: Date.now() + 3600000,
+        }),
+      ).toString("base64url");
+      setCookie(payload + "." + mac("session", payload), 3600);
+      return send(200, { ok: true });
+    }
+    const [payload, tag] = (cookie || "").split(".");
+    let account;
+    if (payload && valid(tag, mac("session", payload))) {
+      const session = JSON.parse(Buffer.from(payload, "base64url").toString());
+      if (session.expires > Date.now()) account = session;
+    }
+    if (req.method === "GET")
+      return send(200, {
+        demo,
+        local,
+        personal,
+        email: account?.email || null,
+        owner: account?.id,
+      });
+    if (!account || action === "otp")
+      return send(401, { error: "Vui lòng đăng nhập bằng mã cá nhân." });
+    return account;
   }
   if (req.method === "POST" && ["otp", "verify"].includes(action)) {
     const email = typeof raw === "string" ? raw.trim().toLowerCase() : "";

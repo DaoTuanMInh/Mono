@@ -385,14 +385,14 @@ export function Tickets({ account, show, reorder }) {
     return () => {
       stop = true;
     };
-  }, [page, reload, account.email, account.demo]);
+  }, [page, reload, account.email, account.owner, account.demo]);
   const filtered = items.filter((t) =>
     (t.code + " " + t.title).toLowerCase().includes(query.toLowerCase().trim()),
   );
   function resume(ticket) {
     sessionStorage.monoChat = JSON.stringify({
       ...ticket,
-      owner: account.email,
+      owner: account.owner || account.email,
     });
     show("Hỗ trợ");
   }

@@ -27,9 +27,10 @@ export default function Account({ account, refresh, panel, show }) {
     [sent, setSent] = useState(null),
     [error, fail] = useState(""),
     [busy, wait] = useState(false);
-  async function submit(e) {
+  const [copied, setCopied] = useState(false);
+  async function submit(e, issue = false) {
     e.preventDefault();
-    const code = e.target.elements.code?.value;
+    const code = e.target.elements?.code?.value;
     wait(true);
     fail("");
     try {
@@ -38,8 +39,17 @@ export default function Account({ account, refresh, panel, show }) {
         clearTickets();
         localStorage.setItem("monoSessionChange", crypto.randomUUID());
         await refresh();
-      } else if (sent) {
-        await api({ action: "verify", email, code });
+      } else if (account.personal && issue) {
+        setSent(await api({ action: "issue", email }));
+        setCopied(false);
+      } else if (sent || account.personal) {
+        await api({
+          action: "verify",
+          email,
+          code: sent?.personalCode || code,
+        });
+        clearTickets();
+        setSent(null);
         localStorage.setItem("monoSessionChange", crypto.randomUUID());
         await refresh();
       } else setSent(await api({ action: "otp", email }));
@@ -53,7 +63,11 @@ export default function Account({ account, refresh, panel, show }) {
     <form onSubmit={submit}>
       {account.email ? (
         <>
-          <p>Bạn đang đăng nhập bằng</p>
+          <p>
+            {account.personal
+              ? "Email liên hệ chưa xác minh"
+              : "Bạn đang đăng nhập bằng"}
+          </p>
           <strong>{account.email}</strong>
           <div className="accountLinks">
             {["Đơn hàng & hỗ trợ", "Giỏ hàng", "Yêu thích"].map((key) => (
@@ -92,7 +106,66 @@ export default function Account({ account, refresh, panel, show }) {
               {sent && <strong> Mã thử của bạn là {sent.demoCode}</strong>}
             </aside>
           )}
-          {sent && (
+          {account.personal && (
+            <>
+              <p>
+                Email chỉ dùng để liên hệ. Mỗi mã mới tạo một tài khoản riêng.
+                Giữ mã để mở lại đơn hàng và chat.
+              </p>
+              {sent ? (
+                <>
+                  <label>
+                    Mã cá nhân của bạn
+                    <input
+                      readOnly
+                      value={sent.personalCode}
+                      onFocus={(e) => e.target.select()}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(sent.personalCode);
+                        setCopied(true);
+                      } catch {
+                        fail("Hãy chọn và sao chép mã trong ô trên.");
+                      }
+                    }}
+                  >
+                    {copied ? "Đã sao chép" : "Sao chép mã cá nhân"}
+                  </button>
+                  <button type="button" onClick={() => setSent(null)}>
+                    Quay lại
+                  </button>
+                </>
+              ) : (
+                <>
+                  <label>
+                    Mã cá nhân
+                    <input
+                      type="password"
+                      name="code"
+                      autoComplete="current-password"
+                      placeholder="Dán mã đã lưu"
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="historyLink"
+                    onClick={(e) => {
+                      if (e.currentTarget.form.reportValidity())
+                        submit(e, true);
+                    }}
+                    disabled={busy}
+                  >
+                    Lần đầu sử dụng? Tạo mã cá nhân
+                  </button>
+                </>
+              )}
+            </>
+          )}
+          {sent && !account.personal && (
             <>
               {!account.local && <p>Kiểm tra hộp thư để lấy mã đăng nhập.</p>}
               <label>
@@ -125,7 +198,7 @@ export default function Account({ account, refresh, panel, show }) {
           ? "Đang xử lý…"
           : account.email
             ? "Đăng xuất"
-            : sent
+            : sent || account.personal
               ? "Đăng nhập"
               : "Nhận mã đăng nhập"}
         <ArrowRight size={18} />

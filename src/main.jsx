@@ -747,7 +747,7 @@ function App() {
                 />
               ) : panel === "Đơn hàng & hỗ trợ" ? (
                 <Tickets
-                  key={account.email}
+                  key={account.owner || account.email}
                   account={account}
                   show={show}
                   reorder={reorder}
@@ -756,7 +756,7 @@ function App() {
                 <Support
                   product={item?.name}
                   config={account}
-                  key={account.email}
+                  key={account.owner || account.email}
                   cart={basket}
                   coupon={activeCoupon}
                   show={show}
