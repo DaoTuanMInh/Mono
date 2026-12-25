@@ -1,0 +1,448 @@
+.actions {
+  position: relative;
+}
+.suggestions,
+.filterForm {
+  position: absolute;
+  background: white;
+  border: 1px solid #dededc;
+  box-shadow: 0 12px 35px #18181618;
+  border-radius: 6px;
+  padding: 16px;
+  z-index: 2;
+  animation: lift 0.2s var(--ease);
+  color: var(--ink);
+}
+.suggestions {
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(420px, 90vw);
+}
+.suggestions button {
+  font-size: 14px;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 4px;
+}
+.suggestions button:hover {
+  background: #f6f6f4;
+}
+.suggestions button:last-child {
+  justify-content: space-between;
+  margin-top: 6px;
+  border-top: 1px solid #eee;
+}
+.suggestions img {
+  width: 48px;
+  height: 48px;
+  border-radius: 4px;
+}
+.suggestions span {
+  margin-right: auto;
+  text-align: left;
+}
+.tools {
+  gap: 20px;
+  justify-content: flex-end;
+}
+.tools > span {
+  margin-right: auto;
+}
+.tools select {
+  width: auto;
+}
+.filterBox {
+  position: relative;
+}
+.filterToggle {
+  gap: 7px;
+  color: #1b1b19;
+  white-space: nowrap;
+}
+.filterToggle i {
+  width: 6px;
+  height: 6px;
+  background: #ba5528;
+  border-radius: 50%;
+}
+.filterForm {
+  top: 32px;
+  right: 0;
+  width: min(345px, 90vw);
+  padding: 20px;
+}
+.filterForm label {
+  font-size: 13px;
+  min-width: 0;
+}
+.filterForm input {
+  padding: 11px 8px;
+  min-width: 0;
+  font-size: 14px;
+}
+.filterForm .saleChoice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 1px 0 21px;
+}
+.filterForm .saleChoice input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #191918;
+}
+.filterForm .primary {
+  padding: 10px 22px;
+}
+.activeFilters {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0;
+}
+.activeFilters button {
+  padding: 7px 10px;
+  background: #f0f0ee;
+  font-size: 13px;
+  border-radius: 3px;
+}
+.compareBtn {
+  font-size: 13px;
+  color: #666;
+  gap: 4px;
+  margin-top: 8px;
+  font-weight: 550;
+}
+.itemText .compareBtn {
+  margin-top: 0;
+}
+.compareBtn:hover,
+.compareBtn[aria-pressed="true"] {
+  color: #141412;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.compareTray {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #181816;
+  color: white;
+  border: 1px solid #ffffff4d;
+  border-radius: 5px;
+  padding: 14px 18px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 5px 20px #0002;
+  animation: lift 0.25s var(--ease);
+  white-space: nowrap;
+}
+.compareTray button:hover {
+  color: #d5d5d3;
+}
+.compareTray button:last-child {
+  border-left: 1px solid #ffffff55;
+  padding-left: 15px;
+}
+.comparePanel {
+  width: min(100%, 820px);
+}
+.matrixWrap {
+  overflow-x: auto;
+  padding-bottom: 18px;
+}
+.matrix {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  text-align: left;
+}
+.matrix:has(tr:first-child th:nth-child(3)) {
+  min-width: 540px;
+}
+.matrix td,
+.matrix th {
+  vertical-align: top;
+  padding: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  position: relative;
+}
+.matrix .labelRow {
+  padding: 6px 10px;
+  background: #f4f4f2;
+  font-size: 13px;
+}
+.matrix .pickLink {
+  display: block;
+  text-align: left;
+  width: 100%;
+  font-size: 16px;
+}
+.pickLink img {
+  width: 100%;
+  aspect-ratio: 1.1;
+  max-height: 240px;
+  object-fit: cover;
+  display: block;
+  margin-bottom: 12px;
+  border-radius: 4px;
+}
+.matrix .removePick {
+  position: absolute;
+  right: 17px;
+  top: 17px;
+  background: #fff;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+}
+.matrix .primary {
+  padding: 12px 4px;
+  margin-top: 0;
+}
+.matrix .cheapest {
+  color: #226144;
+  font-weight: 800;
+}
+.morePick {
+  margin: auto;
+  font-size: 14px;
+}
+.buySingle {
+  border: 1px solid #242422;
+  width: 100%;
+  padding: 14px;
+  border-radius: 4px;
+  margin: 10px 0;
+}
+.buySingle:hover {
+  background: #f6f6f4;
+}
+.recent {
+  border-top: 1px solid #ddd;
+  margin-top: 48px;
+  padding-top: 38px;
+}
+.recent .row button {
+  color: #666;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.recentRow {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 20px 0 12px;
+  scrollbar-width: thin;
+}
+.recentRow button {
+  background: #f6f6f5;
+  min-width: 260px;
+  flex: 0 0 24%;
+  justify-content: start;
+  text-align: left;
+  gap: 16px;
+  scroll-snap-align: start;
+  font-size: 14px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.recentRow img {
+  width: 92px;
+  height: 92px;
+  object-fit: cover;
+}
+.recentRow strong {
+  display: block;
+  margin-top: 6px;
+}
+.accountLinks {
+  margin: 25px 0;
+}
+.accountLinks button,
+.ticket > button {
+  width: 100%;
+  justify-content: space-between;
+  padding: 15px 0;
+  border-bottom: 1px solid #eee;
+}
+.historyLink {
+  margin-top: 14px;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.orders input {
+  width: 100%;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 12px;
+}
+.ticket {
+  border-bottom: 1px solid #ddd;
+  padding: 21px 0;
+}
+.ticket .row {
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.ticket .row span {
+  background: #f1f2ee;
+  padding: 4px 9px;
+  border-radius: 3px;
+}
+.ticket time {
+  margin-right: auto;
+  color: #666;
+}
+.ticket > button {
+  text-align: left;
+  overflow-wrap: anywhere;
+  border: none;
+}
+.ticket > button svg:last-child {
+  margin-left: auto;
+}
+.bill,
+.receipt {
+  margin-top: 18px;
+}
+.bill .row,
+.receipt .row {
+  font-size: 14px;
+  margin: 9px 0;
+  align-items: baseline;
+}
+.receipt {
+  background: #f6f6f4;
+  padding: 8px 12px;
+  border-radius: 4px;
+}
+.receipt strong {
+  white-space: nowrap;
+}
+.bill h3 {
+  border-top: 1px solid #ddd;
+  padding-top: 18px;
+}
+.bill summary {
+  justify-content: start;
+  font-size: 14px;
+}
+.bill details {
+  margin-bottom: 18px;
+}
+.bill form button {
+  white-space: nowrap;
+  padding: 12px;
+  background: #f0f0ed;
+  border-radius: 4px;
+}
+@media (max-width: 680px) {
+  .actions {
+    position: static;
+  }
+  .suggestions {
+    top: 100%;
+    right: 0;
+    width: 100%;
+  }
+  .suggestions button {
+    font-size: 12px;
+  }
+  .tools {
+    gap: 12px;
+    position: relative;
+    font-size: 12px;
+  }
+  .tools select {
+    max-width: 34%;
+  }
+  .filterBox {
+    position: static;
+  }
+  .filterForm {
+    top: 45px;
+    width: 100%;
+  }
+  .compareTray {
+    font-size: 13px;
+    padding: 12px;
+    gap: 10px;
+    bottom: 20px;
+  }
+  .recent h2 {
+    font-size: 20px;
+  }
+  .recentRow button {
+    min-width: 226px;
+  }
+  .matrix td,
+  .matrix th {
+    padding: 8px 5px;
+    font-size: 13px;
+  }
+  .matrix .pickLink {
+    font-size: 14px;
+  }
+  .recent {
+    margin-top: 28px;
+    padding-top: 24px;
+  }
+}
+
+.chatStatus {
+  font-size: 13px;
+  margin-top: 14px;
+  color: #646460;
+}
+.chatStatus .historyLink {
+  margin: 0;
+}
+.fileChip,
+.decision {
+  padding: 12px;
+  background: #f4f4f2;
+  margin: 8px 0;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.fileChip span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attachment {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: inherit;
+  font-size: 14px;
+}
+.panel .messages {
+  height: clamp(220px, 50dvh, 650px);
+}
+.filterForm input[type="number"] {
+  appearance: textfield;
+}
+.filterForm input::-webkit-inner-spin-button {
+  appearance: none;
+}
+article {
+  display: flex;
+  flex-direction: column;
+}
+article .compareBtn {
+  align-self: start;
+  margin-top: auto;
+  padding-top: 9px;
+}
+article .tile {
+  width: 100%;
+}

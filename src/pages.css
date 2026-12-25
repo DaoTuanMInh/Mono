@@ -1,0 +1,634 @@
+nav {
+  gap: clamp(17px, 2.35vw, 40px);
+  white-space: nowrap;
+}
+.inside {
+  animation: lift 0.45s var(--ease);
+}
+.crumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #777;
+  font-size: 13px;
+  padding: 26px 0;
+  flex-wrap: wrap;
+}
+.crumbs span {
+  color: #222;
+  font-weight: 600;
+}
+.crumbs button {
+  font-weight: 500;
+}
+.crumbs svg {
+  width: 13px;
+  height: 15px;
+}
+.inside h1 {
+  font-size: clamp(38px, 4.15vw, 64px);
+  letter-spacing: -0.052em;
+  line-height: 1.13;
+  font-weight: 650;
+  margin: 12px 0 20px;
+}
+.inside p,
+.collections p {
+  font-size: 16px;
+  line-height: 1.7;
+}
+.catalogTitle,
+.aboutTop,
+.aboutEnd,
+.helpHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+}
+#catalog.fullCatalog {
+  padding-top: 6px;
+}
+.fullCatalog .heading h2 {
+  display: none;
+}
+.fullCatalog .tabs button {
+  font-size: 16px;
+}
+.fullCatalog .tools {
+  margin-top: 10px;
+}
+.inside #catalog > h2 {
+  margin-bottom: 26px;
+}
+.itemPage,
+.kit {
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  gap: 7%;
+  align-items: center;
+}
+.itemPhoto,
+.kit > img {
+  width: 100%;
+  display: block;
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #eee;
+  object-fit: cover;
+}
+.itemPhoto img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  transition: transform 0.65s var(--ease);
+  display: block;
+  cursor: zoom-in;
+}
+.itemPhoto.enlarged img {
+  transform: scale(1.8);
+  cursor: zoom-out;
+}
+.itemPhoto span {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  background: white;
+  border-radius: 50%;
+  padding: 11px;
+  display: flex;
+}
+.itemText {
+  max-width: 500px;
+}
+.itemText .price {
+  font-size: 26px;
+  margin: 0 0 20px;
+}
+.itemText p {
+  max-width: 460px;
+}
+.itemText small,
+.kit small,
+.about small {
+  color: #696962;
+}
+.amount {
+  padding: 22px 0;
+  margin-top: 24px;
+  border-top: 1px solid #ddd;
+  font-size: 15px;
+}
+.amount .qty {
+  gap: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.qty button:disabled,
+.purchase button:disabled {
+  cursor: default;
+  opacity: 0.38;
+}
+.purchase {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.purchase .primary {
+  flex: 1;
+  min-height: 54px;
+}
+.save {
+  border: 1px solid #dadad9;
+  width: 54px;
+  border-radius: 4px;
+}
+.save[aria-pressed="true"] {
+  color: #a43230;
+}
+.itemText summary,
+.ask {
+  font-size: 15px;
+  gap: 12px;
+  justify-content: start;
+  width: 100%;
+}
+.ask {
+  padding: 17px 0;
+}
+.ask svg:last-child,
+.itemText summary svg:last-child {
+  margin-left: auto;
+}
+.itemText details p {
+  font-size: 14px;
+  margin: 10px 0 0;
+}
+.itemText details[open] svg:first-child {
+  transform: none;
+}
+.lineName {
+  text-align: left;
+  font-weight: 750;
+}
+.lineName:hover,
+.crumbs button:hover,
+.catalogTitle button:hover,
+.aboutTop button:hover {
+  text-decoration: underline;
+}
+.offers {
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  position: relative;
+  background: #ffdb49;
+  min-height: clamp(250px, 24vw, 365px);
+  padding: 36px 6%;
+  overflow: hidden;
+  border-radius: 5px;
+}
+.offers img {
+  position: absolute;
+  width: 55%;
+  height: 100%;
+  object-fit: cover;
+  right: 0;
+  top: 0;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, transparent, #000 24%);
+}
+.offers p {
+  max-width: 360px;
+  color: #302911;
+}
+.offers h1 {
+  font-size: clamp(40px, 5vw, 78px);
+  margin-bottom: 12px;
+}
+.collections.preview {
+  border-top: 1px solid #e2e2df;
+  padding-top: 50px;
+  margin-top: 62px;
+}
+.posters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 30px;
+}
+.posters button {
+  isolation: isolate;
+  position: relative;
+  aspect-ratio: 4/5;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  color: white;
+  text-align: left;
+  padding: 7%;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #272727;
+}
+.preview .posters button {
+  aspect-ratio: 1.2;
+}
+.posters button:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(transparent 35%, #000c);
+}
+.posters img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  transition: transform 0.7s var(--ease);
+}
+.posters button:hover img {
+  transform: scale(1.06);
+}
+.posters button span {
+  letter-spacing: -0.04em;
+  font-size: clamp(23px, 2.2vw, 33px);
+}
+.posters em {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  font-style: normal;
+  margin-bottom: 4px;
+}
+.posters svg {
+  align-self: end;
+  width: 27px;
+  height: 27px;
+  margin-bottom: 4px;
+  transition: transform 0.35s;
+}
+.posters button:hover svg {
+  transform: translate(3px, -3px);
+}
+.kit {
+  grid-template-columns: 1fr 1fr;
+  gap: 6%;
+}
+.kit > img {
+  height: 100%;
+  min-height: 500px;
+}
+.kit p {
+  margin-bottom: 22px;
+}
+.kitLine {
+  border-top: 1px solid #ddd;
+  padding: 13px 0;
+  width: 100%;
+  font-size: 16px;
+  gap: 15px;
+  text-align: left;
+}
+.kitLine img {
+  height: 54px;
+  width: 54px;
+  border-radius: 3px;
+  object-fit: cover;
+}
+.kitLine span {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.kitLine:hover {
+  background: #fafafa;
+}
+.kitPrice {
+  padding: 20px 0;
+  border-top: 1px solid #ddd;
+}
+.kitPrice strong {
+  font-size: 21px;
+}
+.kit .primary {
+  width: 100%;
+}
+.aboutTop,
+.aboutEnd {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 7%;
+  padding: 16px 0 36px;
+}
+.aboutTop h1 {
+  margin: 20px 0 0;
+}
+.about button {
+  margin-top: 20px;
+}
+.about > img {
+  display: block;
+  object-fit: cover;
+  width: 100%;
+  height: clamp(290px, 32vw, 460px);
+  border-radius: 4px;
+  object-position: 50% 58%;
+}
+.aboutEnd {
+  padding: 45px 0 0;
+  align-items: start;
+}
+.aboutEnd h2 {
+  max-width: 360px;
+}
+.helpHead {
+  padding: 5%;
+  background: #ebece7;
+  border-radius: 5px;
+}
+.helpHead h1 {
+  margin-bottom: 13px;
+}
+.helpHead p {
+  max-width: 475px;
+}
+.helpHead .primary {
+  flex-shrink: 0;
+}
+.helpPage .guide {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4%;
+  margin-top: 38px;
+}
+.helpPage .guide section {
+  border-top: 1px solid #ccc;
+}
+.helpPage .guide h3 {
+  font-size: 19px;
+}
+.helpPage .guide p {
+  font-size: 15px;
+}
+@media (max-width: 1150px) {
+  nav {
+    gap: 15px;
+    font-size: 14px;
+  }
+  .actions {
+    gap: 14px;
+  }
+  .search input {
+    width: 110px;
+  }
+  .itemPage,
+  .kit {
+    gap: 4%;
+  }
+  .kitLine {
+    font-size: 14px;
+  }
+}
+@media (max-width: 980px) {
+  nav {
+    display: none;
+  }
+  .mobile {
+    display: flex;
+  }
+  .logo {
+    margin-right: auto;
+  }
+  .search input {
+    width: 30vw;
+  }
+  .posters {
+    gap: 12px;
+  }
+  .helpHead {
+    align-items: start;
+    flex-direction: column;
+  }
+  .kitLine {
+    gap: 8px;
+  }
+  .kitLine img {
+    width: 42px;
+    height: 42px;
+  }
+  .itemPage {
+    align-items: start;
+  }
+  .itemText h1 {
+    font-size: 35px;
+  }
+  .itemText .price {
+    font-size: 23px;
+  }
+  .itemText p {
+    font-size: 15px;
+  }
+  .purchase .primary {
+    padding: 11px;
+  }
+  .offers p {
+    max-width: 290px;
+  }
+}
+@media (max-width: 760px) {
+  .search input {
+    width: 100%;
+  }
+  .crumbs {
+    padding: 18px 0;
+    font-size: 12px;
+    gap: 6px;
+  }
+  .inside h1 {
+    font-size: 34px;
+    margin: 9px 0 15px;
+  }
+  .inside p {
+    font-size: 15px;
+  }
+  .inside h2,
+  .collections h2 {
+    font-size: 24px;
+  }
+  .catalogTitle {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .catalogTitle button,
+  .preview .row button {
+    font-size: 13px;
+  }
+  .fullCatalog .tabs {
+    margin-top: 5px;
+  }
+  .fullCatalog .tabs button {
+    font-size: 14px;
+  }
+  .itemPage,
+  .kit,
+  .aboutTop,
+  .aboutEnd,
+  .helpPage .guide {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .itemPhoto {
+    aspect-ratio: 1.12;
+  }
+  .itemPhoto span {
+    bottom: 12px;
+    right: 12px;
+    padding: 9px;
+  }
+  .itemText {
+    max-width: none;
+  }
+  .itemText .price {
+    margin-bottom: 12px;
+  }
+  .amount {
+    padding: 16px 0;
+    margin-top: 18px;
+  }
+  .posters {
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-top: 20px;
+  }
+  .posters button,
+  .preview .posters button {
+    aspect-ratio: 1.48;
+    padding: 6%;
+  }
+  .collections.preview {
+    padding-top: 30px;
+    margin-top: 38px;
+  }
+  .kit > img {
+    min-height: 0;
+    height: auto;
+    aspect-ratio: 1.42;
+  }
+  .kitLine {
+    font-size: 13px;
+  }
+  .kitLine span {
+    font-size: 12px;
+  }
+  .kitLine svg {
+    width: 13px;
+  }
+  .offers {
+    min-height: 205px;
+    padding: 25px 5%;
+  }
+  .offers img {
+    width: 52%;
+    object-position: 68% center;
+  }
+  .offers h1 {
+    font-size: clamp(24px, 5.5vw, 36px);
+    max-width: 58%;
+  }
+  .offers p {
+    font-size: 13px;
+    max-width: 53%;
+  }
+  .aboutTop,
+  .aboutEnd {
+    gap: 12px;
+    padding: 10px 0 25px;
+  }
+  .aboutEnd {
+    padding: 28px 0 0;
+  }
+  .helpHead {
+    padding: 28px 22px;
+    gap: 20px;
+  }
+  .helpPage .guide {
+    margin-top: 26px;
+  }
+  .helpPage .guide h3 {
+    margin-top: 18px;
+  }
+}
+@media (max-width: 360px) {
+  .catalogTitle {
+    display: block;
+  }
+  .catalogTitle button {
+    margin-bottom: 16px;
+  }
+  .kitLine img {
+    width: 34px;
+    height: 34px;
+  }
+}
+nav a,
+.menu a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 650;
+  text-decoration: none;
+  color: inherit;
+}
+.menu a {
+  margin: 22px auto;
+}
+.headerChat {
+  display: none;
+}
+@media (max-width: 760px) {
+  .innerChat {
+    display: none;
+  }
+  .headerChat {
+    display: flex;
+  }
+  .actions {
+    gap: 12px;
+  }
+}
+@media (max-width: 355px) {
+  .actions {
+    gap: 8px;
+  }
+  .actions button svg {
+    width: 20px;
+  }
+}
+.heading {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.tabs {
+  flex-wrap: wrap;
+  gap: 4px clamp(14px, 1.65vw, 26px);
+}
+.tabs button {
+  white-space: nowrap;
+}
+@media (max-width: 680px) {
+  .tabs {
+    gap: 5px 16px;
+  }
+  .fullCatalog .tabs button,
+  .tabs button {
+    font-size: 13px;
+  }
+  .info button:first-child {
+    overflow-wrap: anywhere;
+  }
+}

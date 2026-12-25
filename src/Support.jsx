@@ -1,0 +1,460 @@
+import React, { useState, useEffect, useRef } from "react";
+import { Send, Plus, RefreshCw, Paperclip, X } from "lucide-react";
+import { Bill, rememberTicket, labels } from "./Shopping";
+import { money, orderLines } from "./catalog";
+import { api } from "./Account";
+function readSession(email) {
+  const saved = JSON.parse(sessionStorage.getItem("monoChat") || "null");
+  return saved?.owner === email ? saved : null;
+}
+export default function Support({
+  cart,
+  done,
+  order,
+  config,
+  product,
+  coupon,
+  show,
+}) {
+  const [session, setSession] = useState(() =>
+    order ? null : readSession(config.email),
+  );
+  const [error, fail] = useState(""),
+    [busy, wait] = useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.target));
+    if (order) {
+      data.cart = cart;
+      data.coupon = coupon;
+    }
+    const requestId = sessionStorage.monoAttempt || crypto.randomUUID();
+    sessionStorage.monoAttempt = requestId;
+    wait(true);
+    fail("");
+    try {
+      const s = await api({ ...data, requestId });
+      try {
+        rememberTicket(s, config.email, order ? cart : null);
+      } catch {
+        sessionStorage.removeItem("monoChat");
+      }
+      sessionStorage.removeItem("monoAttempt");
+      setSession(s);
+      if (order) done();
+    } catch (err) {
+      fail(err.message);
+    } finally {
+      wait(false);
+    }
+  }
+  if (session)
+    return (
+      <Chat
+        show={show}
+        session={session}
+        reset={() => {
+          sessionStorage.removeItem("monoChat");
+          setSession(null);
+        }}
+      />
+    );
+  return (
+    <form onSubmit={submit}>
+      {!order && (
+        <button
+          type="button"
+          className="historyLink"
+          onClick={() => show("Đơn hàng & hỗ trợ")}
+        >
+          Lịch sử yêu cầu
+        </button>
+      )}
+      {config?.demo && (
+        <aside>
+          Bản thử nghiệm · Dữ liệu chỉ hiển thị trên trình duyệt, chưa gửi đến
+          cửa hàng.
+        </aside>
+      )}
+      {order ? (
+        <p>Thanh toán khi nhận hàng. Nhân viên sẽ xác nhận đơn qua chat.</p>
+      ) : (
+        <p>Gửi yêu cầu để bắt đầu trò chuyện với đội ngũ Mono.</p>
+      )}
+      <label>
+        Họ và tên
+        <input name="name" required maxLength={100} autoComplete="name" />
+      </label>
+      <label>
+        Email
+        <input
+          name="email"
+          value={config.email}
+          readOnly
+          type="email"
+          required
+          maxLength={200}
+          autoComplete="email"
+        />
+      </label>
+      {order ? (
+        <>
+          <label>
+            Điện thoại
+            <input
+              name="phone"
+              type="tel"
+              pattern="[+]?[0-9 ]{8,19}"
+              required
+              autoComplete="tel"
+            />
+          </label>
+          <label>
+            Địa chỉ nhận hàng
+            <textarea name="address" required maxLength={400} />
+          </label>
+          <label>
+            Ghi chú giao hàng (tùy chọn)
+            <input
+              name="note"
+              maxLength={250}
+              placeholder="Ví dụ: Gọi trước khi giao"
+            />
+          </label>
+          <div className="receipt">
+            {orderLines(cart).map((p) => (
+              <div key={p.id} className="row">
+                <span>
+                  {p.name} × {p.qty}
+                </span>
+                <strong>{money(p.price * p.qty)}</strong>
+              </div>
+            ))}
+          </div>
+          <Bill lines={orderLines(cart)} coupon={coupon} demo={config.demo} />
+        </>
+      ) : (
+        <>
+          <label>
+            Chủ đề
+            <input
+              name="title"
+              defaultValue={product ? "Tư vấn " + product : ""}
+              required
+              maxLength={150}
+              placeholder="Ví dụ: Tư vấn sản phẩm"
+            />
+          </label>
+          <label>
+            Nội dung
+            <textarea name="description" required maxLength={4000} />
+          </label>
+        </>
+      )}
+      {error && <aside>{error}</aside>}
+      <button className="primary" disabled={busy || !config}>
+        {busy ? "Đang gửi…" : order ? "Gửi đơn hàng" : "Tạo ticket và chat"}{" "}
+        <Send size={17} />
+      </button>
+    </form>
+  );
+}
+function Attachment({ file, origin }) {
+  let url;
+  try {
+    url = new URL(file.url, origin);
+  } catch {
+    return <span>{file.fileName}</span>;
+  }
+  if (url.origin !== origin || !["https:", "http:"].includes(url.protocol))
+    return <span>{file.fileName}</span>;
+  return (
+    <a
+      href={url.href}
+      className="attachment"
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      <Paperclip size={15} />
+      {file.fileName}
+    </a>
+  );
+}
+function Chat({ session: s, reset, show }) {
+  const [messages, update] = useState([]),
+    [status, setStatus] = useState(""),
+    [error, fail] = useState(""),
+    [retry, reload] = useState(0),
+    [busy, wait] = useState(false);
+  const [upload, attach] = useState(null),
+    [pending, setPending] = useState(false),
+    [resolution, decide] = useState(""),
+    [origin, setOrigin] = useState("");
+  const picker = useRef();
+  function selectFile(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    if (
+      !["image/jpeg", "image/png", "application/pdf"].includes(file.type) ||
+      !file.size ||
+      file.size > 15 * 1024 * 1024
+    ) {
+      fail("Chọn ảnh JPG, PNG hoặc PDF tối đa 15 MB.");
+      return;
+    }
+    fail("");
+    attach({ file });
+  }
+  async function resolve(e) {
+    e.preventDefault();
+    const reason = e.target.elements.reason?.value.trim();
+    if (resolution === "reopen" && !reason) return;
+    wait(true);
+    fail("");
+    try {
+      if (resolution === "confirm") {
+        await client.current.confirmResolved();
+        setStatus("Closed");
+      } else {
+        await client.current.requestReopen(reason);
+        setPending(true);
+      }
+      decide("");
+    } catch {
+      fail(
+        "Không cập nhật được ticket. Hãy kết nối lại để kiểm tra trạng thái.",
+      );
+    } finally {
+      wait(false);
+    }
+  }
+  const client = useRef(),
+    end = useRef();
+  const add = (m) =>
+    update((list) => (list.some((x) => x.id === m.id) ? list : [...list, m]));
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "nearest" });
+  }, [messages]);
+  useEffect(() => {
+    if (s.demo) {
+      update(
+        JSON.parse(sessionStorage.getItem(s.code) || "null") || [
+          { content: s.description, id: 1 },
+          {
+            id: 2,
+            sender: { type: "Staff" },
+            content:
+              "Đây là chat mô phỏng. Khi kết nối PSP, nhân viên sẽ nhận yêu cầu và trả lời tại đây.",
+          },
+        ],
+      );
+      setStatus("Demo");
+      return;
+    }
+    let stopped = false,
+      sub;
+    async function connect() {
+      fail("");
+      setStatus("");
+      const refresh = () => api({ ticketId: s.ticketId, proof: s.proof });
+      const token = !retry && s.chatToken ? s : await refresh();
+      if (stopped) return;
+      const chat = window.PSPChat.init({
+        ticketId: s.ticketId,
+        baseUrl: token.origin + "/api/v1/external",
+        chatToken: token.chatToken,
+        onRefreshToken: async () => (await refresh()).chatToken,
+      });
+      const history = await chat.getMessages({ limit: 100 });
+      if (stopped) return;
+      update(history.items);
+      setOrigin(token.origin);
+      setPending(history.pendingReopenRequest?.status === "Pending");
+      decide("");
+      setStatus(history.ticketStatus);
+      client.current = chat;
+      sub = chat.subscribe({
+        onMessage: (m) => {
+          if (!stopped) {
+            add(m);
+            fail("");
+          }
+        },
+        onStatusChanged: (e) => {
+          setStatus(e.currentStatus);
+          decide("");
+        },
+        onReopenRequestUpdated: () => reload((n) => n + 1),
+        onConnected: () => fail(""),
+        onError: () => fail("Gián đoạn kết nối chat. Đang thử lại…"),
+      });
+    }
+    connect().catch(() => {
+      if (!stopped)
+        fail(
+          "Không tải được chat. Ticket đã được tạo, bạn có thể kết nối lại.",
+        );
+    });
+    return () => {
+      stopped = true;
+      sub?.unsubscribe();
+    };
+  }, [retry, s]);
+  async function send(e) {
+    e.preventDefault();
+    const input = e.target.elements.content,
+      content = input.value.trim();
+    if (!content && !upload) return;
+    wait(true);
+    try {
+      let attachmentId = upload?.id;
+      if (upload && !attachmentId) {
+        const result = await client.current.uploadFile(upload.file);
+        attachmentId = result.attachmentId || result.id;
+        if (!attachmentId) throw Error();
+        attach({ ...upload, id: attachmentId });
+      }
+      const m = s.demo
+        ? { id: crypto.randomUUID(), content }
+        : await client.current.sendMessage({
+            content,
+            attachmentIds: attachmentId ? [attachmentId] : [],
+          });
+      attach(null);
+      add(m);
+      if (s.demo) sessionStorage[s.code] = JSON.stringify([...messages, m]);
+      input.value = "";
+      fail("");
+    } catch {
+      fail("Gửi chưa thành công. Hãy thử lại.");
+    } finally {
+      wait(false);
+    }
+  }
+  const locked = ["Closed", "ReturnedToCreator"].includes(status);
+  return (
+    <>
+      <div className="row">
+        <strong>{s.code}</strong>
+        <button onClick={reset}>
+          <Plus size={16} /> Yêu cầu mới
+        </button>
+      </div>
+      {error && (
+        <aside>
+          {error}
+          <button onClick={() => reload(retry + 1)}>
+            <RefreshCw size={16} />
+            Kết nối lại
+          </button>
+        </aside>
+      )}
+      <div className="row chatStatus">
+        <button
+          className="historyLink"
+          onClick={() => show("Đơn hàng & hỗ trợ")}
+        >
+          Lịch sử yêu cầu
+        </button>
+        <span>{labels[status] || status}</span>
+      </div>
+      <div className="messages" aria-live="polite">
+        {messages.map((m) => (
+          <div
+            key={m.id}
+            className={m.sender?.type === "Staff" ? "staff" : "me"}
+          >
+            {m.content}
+            {m.attachments?.map((a) => (
+              <Attachment key={a.id} file={a} origin={origin} />
+            ))}
+          </div>
+        ))}
+        <div ref={end} />
+      </div>
+      {status === "Resolved" &&
+        (pending ? (
+          <aside>Yêu cầu mở lại đang chờ nhân viên duyệt.</aside>
+        ) : resolution ? (
+          <form onSubmit={resolve} className="decision">
+            {resolution === "reopen" ? (
+              <label>
+                Lý do mở lại
+                <textarea required maxLength={1000} name="reason" />
+              </label>
+            ) : (
+              <p>Xác nhận vấn đề đã được giải quyết và đóng ticket này?</p>
+            )}
+            <div className="row">
+              <button type="button" disabled={busy} onClick={() => decide("")}>
+                Quay lại
+              </button>
+              <button disabled={busy}>
+                {resolution === "confirm" ? "Đóng ticket" : "Gửi lý do"}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="decision row">
+            <button onClick={() => decide("confirm")}>Xác nhận đã xử lý</button>
+            <button onClick={() => decide("reopen")}>Yêu cầu mở lại</button>
+          </div>
+        ))}
+      {upload && !locked && (
+        <div className="row fileChip">
+          <span>{upload.file.name}</span>
+          <button
+            aria-label="Bỏ tệp"
+            disabled={busy}
+            onClick={() => attach(null)}
+          >
+            <X size={17} />
+          </button>
+        </div>
+      )}
+      {locked ? (
+        <p>Ticket đã ngừng nhận tin nhắn.</p>
+      ) : (
+        <form className="row" onSubmit={send}>
+          {!s.demo && (
+            <>
+              <input
+                type="file"
+                ref={picker}
+                hidden
+                style={{ display: "none" }}
+                accept="image/png,image/jpeg,application/pdf"
+                onChange={selectFile}
+              />
+              <button
+                type="button"
+                aria-label="Đính kèm tệp"
+                title="JPG, PNG, PDF · Tối đa 15 MB"
+                disabled={!status || busy}
+                onClick={() => picker.current.click()}
+              >
+                <Paperclip size={20} />
+              </button>
+            </>
+          )}
+          <input
+            name="content"
+            placeholder="Nhập tin nhắn…"
+            maxLength={4000}
+            required={!upload}
+            disabled={!status || busy}
+          />
+          <button
+            className="primary"
+            aria-label="Gửi"
+            disabled={!status || busy}
+          >
+            <Send size={18} />
+          </button>
+        </form>
+      )}
+    </>
+  );
+}

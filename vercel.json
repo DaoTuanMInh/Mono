@@ -1,0 +1,11 @@
+{
+  "rewrites": [
+    { "source": "/san-pham", "destination": "/index.html" },
+    { "source": "/san-pham/:slug", "destination": "/index.html" },
+    { "source": "/bo-suu-tap", "destination": "/index.html" },
+    { "source": "/bo-suu-tap/:slug", "destination": "/index.html" },
+    { "source": "/uu-dai", "destination": "/index.html" },
+    { "source": "/gioi-thieu", "destination": "/index.html" },
+    { "source": "/ho-tro", "destination": "/index.html" }
+  ]
+}
