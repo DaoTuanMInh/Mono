@@ -9,6 +9,7 @@ import {
 } from "./Shopping";
 import { money, orderLines } from "./catalog";
 import { api } from "./Account";
+import PSPChat from "./psp-chat-sdk";
 function readSession(email) {
   const saved = JSON.parse(sessionStorage.getItem("monoChat") || "null");
   return saved?.owner === email ? saved : null;
@@ -296,13 +297,13 @@ function Chat({ session: s, reset, show }) {
       timer,
       controller,
       wake;
-    async function connect() {
+    async function connect(attempt) {
       fail("");
       setStatus("");
       const refresh = () => api({ ticketId: s.ticketId, proof: s.proof });
-      const token = !retry && s.chatToken ? s : await refresh();
+      const token = !attempt && !retry && s.chatToken ? s : await refresh();
       if (stopped) return;
-      const chat = window.PSPChat.init({
+      const chat = PSPChat.init({
         ticketId: s.ticketId,
         baseUrl:
           token.origin === "https://psp.bn99.io.vn"
@@ -311,8 +312,18 @@ function Chat({ session: s, reset, show }) {
         chatToken: token.chatToken,
         onRefreshToken: async () => (await refresh()).chatToken,
       });
-      const history = await chat.getMessages({ limit: 100 });
+      controller = new AbortController();
+      const history = await chat.getMessages({
+        limit: 100,
+        signal: AbortSignal.any([
+          controller.signal,
+          AbortSignal.timeout(15000),
+        ]),
+      });
+      controller = null;
       if (stopped) return;
+      if (!Array.isArray(history?.items) || !history.ticketStatus)
+        throw new Error("Invalid chat history");
       update(history.items);
       setOrigin(token.origin);
       setPending(history.pendingReopenRequest?.status === "Pending");
@@ -393,12 +404,37 @@ function Chat({ session: s, reset, show }) {
         onError: () => schedule(500),
       });
     }
-    connect().catch(() => {
-      if (!stopped)
+    async function openChat(attempt = 0) {
+      try {
+        await connect(attempt);
+      } catch (err) {
+        if (stopped) return;
+        const code = err.status;
+        if (
+          attempt < 2 &&
+          (!code ||
+            code >= 500 ||
+            code === 408 ||
+            (attempt === 0 && [401, 403, 404].includes(code)))
+        ) {
+          timer = setTimeout(() => openChat(attempt + 1), 1000 * 2 ** attempt);
+          return;
+        }
+        if (code === 429) {
+          fail(
+            "PSP đang giới hạn lượt truy cập. Chat sẽ tự kết nối lại sau một phút.",
+          );
+          timer = setTimeout(() => openChat(2), 60000);
+          return;
+        }
         fail(
-          "Không tải được chat. Ticket đã được tạo, bạn có thể kết nối lại.",
+          code === 403 || code === 401
+            ? "Phiên chat không còn hợp lệ. Hãy mở lại ticket từ Lịch sử ticket."
+            : `Chưa tải được tin nhắn${code ? " (HTTP " + code + ")" : ""}. Ticket vẫn được lưu.`,
         );
-    });
+      }
+    }
+    openChat();
     return () => {
       stopped = true;
       clearTimeout(timer);

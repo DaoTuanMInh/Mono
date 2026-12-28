@@ -45,13 +45,7 @@
  * </script>
  * -----------------------------------------------------------------------------
  */
-(function (global, factory) {
-  if (typeof module === 'object' && typeof module.exports === 'object') {
-    module.exports = factory();
-  } else {
-    global.PSPChat = factory();
-  }
-})(typeof self !== 'undefined' ? self : this, function () {
+export default (function () {
   'use strict';
 
   function createHttpError(status, payload, fallbackMessage) {
@@ -289,7 +283,7 @@
       }
     }
 
-    async function runStream(isReconnect) {
+    async function runStream(isReconnect, refreshed) {
       if (stopped) return;
       try {
         abortController = new AbortController();
@@ -305,9 +299,9 @@
           }
         );
 
-        if (res.status === 401 && self.onRefreshToken) {
+        if (res.status === 401 && !refreshed && self.onRefreshToken) {
           await self._refreshChatToken();
-          if (!stopped) return runStream(isReconnect);
+          if (!stopped) return runStream(isReconnect, true);
           return;
         }
 
@@ -363,7 +357,7 @@
           }
         }
       } catch (err) {
-        if (stopped || (err && err.name === 'AbortError')) return;
+        if (stopped) return;
         if (cb.onError) cb.onError(err);
       }
 
@@ -397,4 +391,4 @@
     },
     PSPChatClient: PSPChatClient,
   };
-});
+})();

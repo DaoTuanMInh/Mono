@@ -19,7 +19,7 @@ export async function api(data) {
   const result = await r.json();
   if (r.status === 401 && data?.action !== "verify")
     window.dispatchEvent(new Event("signed-out"));
-  if (!r.ok) throw Error(result.error);
+  if (!r.ok) throw Object.assign(Error(result.error), { status: r.status });
   return result;
 }
 export default function Account({ account, refresh, panel, show }) {

@@ -14,7 +14,9 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
     sent,
     guest;
   const profiles = new Map();
-  let missed = false;
+  let missed = false,
+    creations = 0,
+    firstHistory = true;
   const psp = http(async (req, res) => {
     const h = req.headers;
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -104,6 +106,7 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
         });
       }
       if (req.url.endsWith("/tickets")) {
+        creations++;
         created = JSON.parse(raw);
         guest = created.requester.externalId;
         assert.equal(guest, h["x-external-user-id"]);
@@ -156,6 +159,11 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
         ticketStatus: resolution,
         pendingReopenRequest: reopenReason ? { status: "Pending" } : null,
       });
+    }
+    if (req.method === "GET" && firstHistory) {
+      firstHistory = false;
+      res.writeHead(503);
+      return res.end();
     }
     if (req.method === "GET")
       return json({
@@ -298,7 +306,8 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
   await page.getByText("Chào bạn").waitFor();
   assert.match(created.ticket.description, /44\.460\.000/);
   assert.match(created.ticket.description, /Mono Book 14/);
-  assert.equal(refresh, 1);
+  assert.equal(creations, 1);
+  assert.equal(refresh, 2);
   // Keep the stream open, but deliberately omit a staff message.
   missed = true;
   await page.getByText("Tin chỉ có trong lịch sử").waitFor({ timeout: 4500 });
@@ -319,7 +328,7 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
   await page.reload();
   await click("Trao đổi về ticket");
   await page.getByText("Chào bạn").waitFor();
-  assert.equal(refresh, 2);
+  assert.equal(refresh, 3);
   await click("Yêu cầu mở lại");
   await page.locator("[name=reason]").fill("Chưa nhận được phản hồi");
   await click("Gửi lý do");
@@ -336,7 +345,7 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
   assert.equal(await page.locator(".ticket").count(), 1);
   await click("Mở chat");
   await page.getByText("Chào bạn").waitFor();
-  assert.equal(refresh, 3);
+  assert.equal(refresh, 4);
   assert.deepEqual(await fields.allTextContents(), [
     "Đã giải quyết",
     "Yêu cầu hỗ trợ",

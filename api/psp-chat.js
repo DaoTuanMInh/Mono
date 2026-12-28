@@ -54,7 +54,10 @@ export default {
         method,
         headers: upstream,
         redirect: "error",
-        signal: request.signal,
+        signal: AbortSignal.any([
+          request.signal,
+          AbortSignal.timeout(action === "stream" ? 240000 : 25000),
+        ]),
         ...(method === "POST" ? { body: request.body, duplex: "half" } : {}),
       });
       const type = response.headers.get("content-type") || "application/json";
