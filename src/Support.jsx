@@ -10,6 +10,35 @@ import {
 import { money, orderLines } from "./catalog";
 import { api } from "./Account";
 import PSPChat from "./psp-chat-sdk";
+import { fileType, maxSize, types } from "./ticketFiles";
+import "./ticketFiles.css";
+
+function FilePreview({ file }) {
+  const [src, setSrc] = useState("");
+  useEffect(() => {
+    if (!fileType(file.name).startsWith("image/")) return;
+    const url = URL.createObjectURL(file);
+    setSrc(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return src ? <img src={src} alt={file.name} /> : <Paperclip size={18} />;
+}
+
+async function uploadTicketFile(file) {
+  const response = await fetch("/api/support", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "X-File-Name": encodeURIComponent(file.name),
+    },
+    body: file,
+    signal: AbortSignal.timeout(35000),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.id)
+    throw Error(result.error || "Không tải được tệp. Hãy thử lại.");
+  return result.id;
+}
 function readSession(email) {
   const saved = JSON.parse(sessionStorage.getItem("monoChat") || "null");
   return saved?.owner === email ? saved : null;
@@ -28,9 +57,37 @@ export default function Support({
   );
   const [error, fail] = useState(""),
     [busy, wait] = useState(false);
+  const [files, setFiles] = useState([]),
+    [progress, setProgress] = useState(""),
+    [drag, setDrag] = useState(false);
+  const picker = useRef(null),
+    uploaded = useRef(new WeakMap());
+  function addFiles(list) {
+    if (busy || order || config.demo) return;
+    const next = [...files];
+    let warning = "";
+    for (const file of list) {
+      if (next.length >= 5) {
+        warning = "Chỉ được chọn tối đa 5 tệp.";
+        break;
+      }
+      if (!fileType(file.name)) {
+        warning = "Tên hoặc định dạng tệp không được hỗ trợ.";
+        continue;
+      }
+      if (!file.size || file.size > maxSize) {
+        warning = "Mỗi tệp phải có nội dung và không vượt quá 4 MB.";
+        continue;
+      }
+      if (!next.includes(file)) next.push(file);
+    }
+    fail(warning);
+    setFiles(next);
+  }
 
   async function submit(e) {
     e.preventDefault();
+    if (busy) return;
     const data = Object.fromEntries(new FormData(e.target));
     if (order) {
       data.cart = cart;
@@ -41,6 +98,21 @@ export default function Support({
     wait(true);
     fail("");
     try {
+      const attachmentIds = [];
+      for (const file of files) {
+        setProgress(
+          `Đang tải tệp ${attachmentIds.length + 1}/${files.length} · ${file.name}`,
+        );
+        let saved = uploaded.current.get(file);
+        if (!saved || Date.now() - saved.time > 115 * 60000) {
+          const id = await uploadTicketFile(file);
+          saved = { id, time: Date.now() };
+          uploaded.current.set(file, saved);
+        }
+        attachmentIds.push(saved.id);
+      }
+      if (attachmentIds.length) data.attachmentIds = attachmentIds;
+      setProgress("Đang gửi ticket…");
       const s = await api({ ...data, requestId });
       try {
         rememberTicket(s, config.owner || config.email, order ? cart : null);
@@ -48,11 +120,13 @@ export default function Support({
         sessionStorage.removeItem("monoChat");
       }
       sessionStorage.removeItem("monoAttempt");
+      setFiles([]);
       setSession(s);
       if (order) done();
     } catch (err) {
       fail(err.message);
     } finally {
+      setProgress("");
       wait(false);
     }
   }
@@ -68,7 +142,15 @@ export default function Support({
       />
     );
   return (
-    <form onSubmit={submit}>
+    <form
+      onSubmit={submit}
+      onPaste={(e) => {
+        if (!order && !config.demo && e.clipboardData.files.length) {
+          e.preventDefault();
+          addFiles(e.clipboardData.files);
+        }
+      }}
+    >
       {!order && (
         <button
           type="button"
@@ -88,8 +170,8 @@ export default function Support({
         <p>Thanh toán khi nhận hàng. Nhân viên sẽ xác nhận đơn qua chat.</p>
       ) : (
         <p>
-          Hãy mô tả một lỗi trong mỗi ticket để đội phát triển dễ kiểm tra. Bạn
-          có thể thêm ảnh chụp màn hình sau khi gửi ticket.
+          Hãy mô tả một lỗi trong mỗi ticket. Bạn có thể đính kèm ảnh chụp màn
+          hình hoặc tệp để đội phát triển kiểm tra.
         </p>
       )}
       <p style={{ overflowWrap: "anywhere" }}>
@@ -189,6 +271,73 @@ export default function Support({
               }
             />
           </label>
+          {!config.demo && (
+            <section className="ticketFiles" aria-label="Tệp đính kèm">
+              <div className="row">
+                <strong>Đính kèm (tùy chọn)</strong>
+                <small>{files.length}/5</small>
+              </div>
+              <input
+                hidden
+                multiple
+                type="file"
+                ref={picker}
+                disabled={busy}
+                aria-label="Chọn tệp đính kèm"
+                accept={Object.keys(types)
+                  .map((ext) => "." + ext)
+                  .join(",")}
+                onChange={(e) => {
+                  addFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+              <button
+                type="button"
+                className={"fileDrop" + (drag ? " dragging" : "")}
+                disabled={busy}
+                onClick={() => picker.current.click()}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDrag(true);
+                }}
+                onDragLeave={() => setDrag(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDrag(false);
+                  addFiles(e.dataTransfer.files);
+                }}
+              >
+                <Paperclip size={20} />
+                <strong>Chọn tệp hoặc kéo thả vào đây</strong>
+                <small>Dán ảnh bằng Ctrl + V · Tối đa 4 MB mỗi tệp</small>
+              </button>
+              <small>
+                JPG, PNG, WebP, GIF, PDF, TXT, LOG, CSV, DOCX, XLSX, PPTX, ZIP
+              </small>
+              {files.map((file, i) => (
+                <div className="fileItem" key={i + file.name}>
+                  <FilePreview file={file} />
+                  <div>
+                    {file.name}
+                    <small>{Math.ceil(file.size / 1024)} KB</small>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    aria-label={"Xóa " + file.name}
+                    onClick={() => {
+                      setFiles(files.filter((x) => x !== file));
+                      fail("");
+                    }}
+                  >
+                    <X size={17} />
+                  </button>
+                </div>
+              ))}
+              {progress && <small role="status">{progress}</small>}
+            </section>
+          )}
         </>
       )}
       {error && <aside>{error}</aside>}

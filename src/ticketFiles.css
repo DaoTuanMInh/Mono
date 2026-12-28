@@ -1,0 +1,50 @@
+.ticketFiles {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ticketFiles input[hidden] {
+  display: none;
+}
+.ticketFiles small {
+  display: block;
+  color: #595f66;
+  line-height: 1.5;
+}
+.ticketFiles .fileDrop {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 18px 10px;
+  background: #f8f9fa;
+  border: 1px dashed #a6adb4;
+  border-radius: 12px;
+  text-align: center;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.ticketFiles .fileDrop:hover,
+.ticketFiles .dragging {
+  background: #eef6f4;
+  border-color: #236154;
+}
+.fileItem {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 10px;
+}
+.fileItem img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.fileItem button {
+  display: grid;
+  place-items: center;
+  height: 36px;
+}

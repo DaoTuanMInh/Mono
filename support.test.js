@@ -7,6 +7,7 @@ import { chromium } from "playwright";
 test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
   const ticketId = randomUUID();
   const attachmentId = randomUUID();
+  const preUploads = [];
   let resolution = "New",
     reopenReason = "";
   let created,
@@ -26,8 +27,10 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
     );
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
     if (req.method === "OPTIONS") return res.end();
-    let raw = "";
-    for await (const part of req) raw += part;
+    const chunks = [];
+    for await (const part of req) chunks.push(part);
+    const bytes = Buffer.concat(chunks);
+    const raw = bytes.toString();
     if (req.url.startsWith("/auth/v1/")) {
       res.setHeader("Content-Type", "application/json");
       if (req.url.includes("/otp")) return res.end("{}");
@@ -56,12 +59,13 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
     }
     const json = (data) => res.end(JSON.stringify({ data }));
     if (
+      req.url === "/api/v1/external/uploads" ||
       req.url.includes("/tickets?") ||
       req.url.endsWith("/tickets") ||
       req.url.endsWith("/chat-tokens")
     ) {
       assert.equal(h["x-api-key"], "test");
-      const digest = createHash("sha256").update(raw).digest("hex");
+      const digest = createHash("sha256").update(bytes).digest("hex");
       assert.equal(digest, h["x-body-sha256"]);
       const canonical = [
         req.method,
@@ -75,6 +79,14 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
         h["x-signature"],
         createHmac("sha256", "secret").update(canonical).digest("hex"),
       );
+      if (req.url === "/api/v1/external/uploads") {
+        assert.equal(h["x-external-user-id"], guest);
+        assert.match(h["content-type"], /multipart\/form-data; boundary=/);
+        assert.match(raw, /name="file"; filename="(test.png|notes.txt)"/);
+        const id = randomUUID();
+        preUploads.push(id);
+        return json({ id });
+      }
       if (req.url.includes("/tickets?")) {
         assert.equal(req.method, "GET");
         assert.equal(raw, "");
@@ -407,8 +419,37 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
   assert.equal(await page.locator("[name=name]").count(), 0);
   await type.selectOption("Bug");
   await priority.selectOption("Urgent");
+  const picker = page.locator(".ticketFiles input");
+  await picker.setInputFiles({
+    name: "empty.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.alloc(0),
+  });
+  await page.getByText(/Mỗi tệp phải có nội dung/).waitFor();
+  const note = {
+    name: "notes.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("report"),
+  };
+  await picker.setInputFiles([
+    note,
+    {
+      name: "test.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+        "base64",
+      ),
+    },
+  ]);
+  await page.locator(".ticketFiles img").waitFor();
+  await click("Xóa notes.txt");
+  assert.equal(await page.locator(".fileItem").count(), 1);
+  await picker.setInputFiles(note);
   await click("Gửi ticket");
   await page.getByText("Chào bạn").waitFor();
+  assert.equal(preUploads.length, 2);
+  assert.deepEqual(created.ticket.attachmentIds, preUploads);
   assert.equal(created.requester.fullName, "Tester Mono");
   assert.equal(created.ticket.type, "Bug");
   assert.equal(created.ticket.priority, "Urgent");

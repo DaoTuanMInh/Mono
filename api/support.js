@@ -1,4 +1,5 @@
 import { login } from "../server/login.js";
+import { fileType, maxSize } from "../src/ticketFiles.js";
 import { ticketsEndpoint } from "../server/psp.js";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { orderLines, total, money, discountFor } from "../src/catalog.js";
@@ -57,9 +58,18 @@ function ticket(input, externalId, demo) {
     )
       throw Error("Invalid ticket options");
   }
+  const attachmentIds = input.attachmentIds ?? [];
+  if (
+    !Array.isArray(attachmentIds) ||
+    attachmentIds.length > 5 ||
+    new Set(attachmentIds).size !== attachmentIds.length ||
+    attachmentIds.some((id) => typeof id !== "string" || !uuid.test(id)) ||
+    ((demo || input.cart) && attachmentIds.length)
+  )
+    throw Error("attachments");
   return {
     requester,
-    ticket: { title, description, type, priority, attachmentIds: [] },
+    ticket: { title, description, type, priority, attachmentIds },
     issueChatToken: true,
   };
 }
@@ -77,12 +87,16 @@ export default async function handler(req, res) {
     PSP_BASE_URL: url,
   } = process.env;
   const demo = !key && !secret && !url;
+  const upload =
+    req.method === "POST" &&
+    req.headers["content-type"] === "application/octet-stream";
   if (!demo && !(key && secret && url))
     return send(503, { error: "Cấu hình PSP chưa đầy đủ." });
   if (
     req.method !== "GET" &&
     (req.method !== "POST" ||
-      !req.headers["content-type"]?.startsWith("application/json") ||
+      (!upload &&
+        !req.headers["content-type"]?.startsWith("application/json")) ||
       req.headers["sec-fetch-site"] === "cross-site")
   )
     return send(403, { error: "Yêu cầu không hợp lệ." });
@@ -94,14 +108,40 @@ export default async function handler(req, res) {
   }
   if (!account) return;
   const user = "mono_" + hash(account.id).slice(0, 32);
-  const input = { ...req.body, email: account.email, name: account.name };
+  const input = upload
+    ? {}
+    : { ...req.body, email: account.email, name: account.name };
   const sign = (s) => createHmac("sha256", secret).update(s).digest("hex");
   const proof = (id) => sign("mono-ticket:" + user + ":" + id);
   const id = input.ticketId;
   const listing = input.action === "history",
     page = Number(input.page || 1);
   let data;
-  if (listing) {
+  let contentType = "application/json";
+  if (upload) {
+    if (demo) return send(400, { error: "Chế độ thử không hỗ trợ tệp." });
+    if (
+      !Buffer.isBuffer(req.body) ||
+      !req.body.length ||
+      req.body.length > maxSize
+    )
+      return send(413, {
+        error: "Tệp phải có nội dung và không vượt quá 4 MB.",
+      });
+    try {
+      const name = decodeURIComponent(req.headers["x-file-name"] || "");
+      const type = fileType(name);
+      if (!type) throw Error();
+      const form = new FormData();
+      form.append("file", new Blob([req.body], { type }), name);
+      // Sign exactly the multipart bytes sent to PSP, including the generated boundary.
+      const encoded = new Response(form);
+      contentType = encoded.headers.get("content-type");
+      data = Buffer.from(await encoded.arrayBuffer());
+    } catch {
+      return send(400, { error: "Tên hoặc định dạng tệp không hợp lệ." });
+    }
+  } else if (listing) {
     if (demo || id || !Number.isInteger(page) || page < 1 || page > 10000)
       return send(400, { error: "Yêu cầu lịch sử không hợp lệ." });
   } else if (id) {
@@ -129,19 +169,20 @@ export default async function handler(req, res) {
     const { origin, pathname } = ticketsEndpoint(url);
     res.setHeader("X-Mono-PSP-Origin", origin);
     const method = listing ? "GET" : "POST";
-    const path =
-      pathname +
-      (listing
-        ? "?pageNumber=" + page + "&pageSize=20"
-        : id
-          ? "/" + id + "/chat-tokens"
-          : "");
-    const body = listing ? "" : JSON.stringify(data),
+    const path = upload
+      ? pathname.replace(/\/tickets$/, "/uploads")
+      : pathname +
+        (listing
+          ? "?pageNumber=" + page + "&pageSize=20"
+          : id
+            ? "/" + id + "/chat-tokens"
+            : "");
+    const body = upload ? data : listing ? "" : JSON.stringify(data),
       digest = hash(body),
       timestamp = String(Math.floor(Date.now() / 1000)),
       nonce = randomUUID();
     const headers = {
-      "Content-Type": "application/json",
+      "Content-Type": contentType,
       "X-API-Key": key,
       "X-Timestamp": timestamp,
       "X-Nonce": nonce,
@@ -151,7 +192,7 @@ export default async function handler(req, res) {
         [method, path, timestamp, nonce, digest, user].join("\n"),
       ),
     };
-    if (!id && !listing)
+    if (!id && !listing && !upload)
       headers["Idempotency-Key"] = hash(user + input.requestId + digest);
     const response = await fetch(origin + path, {
       method,
@@ -161,6 +202,14 @@ export default async function handler(req, res) {
       signal: AbortSignal.timeout(20000),
     });
     const result = (await response.json()).data;
+    if (upload) {
+      const uploaded = result?.id || result?.attachmentId;
+      if (!response.ok || !uuid.test(uploaded))
+        return send(502, {
+          error: "PSP không nhận được tệp (HTTP " + response.status + ").",
+        });
+      return send(200, { id: uploaded });
+    }
     if (listing) {
       if (!response.ok || !Array.isArray(result?.items))
         return send(502, { error: "Không tải được lịch sử từ PSP." });
