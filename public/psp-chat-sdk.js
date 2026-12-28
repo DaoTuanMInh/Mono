@@ -137,7 +137,7 @@
     var qs = query.toString();
     return this._request(
       '/tickets/' + encodeURIComponent(this.ticketId) + '/messages' + (qs ? '?' + qs : ''),
-      { method: 'GET' }
+      { method: 'GET', cache: 'no-store', signal: params && params.signal }
     );
   };
 

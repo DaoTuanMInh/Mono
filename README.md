@@ -21,13 +21,13 @@ Mở URL Vite in ra. Khi cả ba biến PSP để trống, trang chạy thử v�
 4. Làm theo phần Vercel bên dưới. Allowed Origins và URL webhook đều dùng tên miền cửa hàng trên Vercel. Chỉ PSP_BASE_URL dùng tên miền đường hầm.
 5. Dùng Ctrl+C để dừng. Nếu khởi động lại đường hầm, cập nhật PSP_BASE_URL theo URL mới rồi triển khai lại. Khi ngừng thử nghiệm, gỡ URL tạm trên Vercel và triển khai lại. Máy cần có mạng, không ở chế độ ngủ và PSP phải đang chạy.
 
-[Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) chỉ dành cho thử nghiệm. Mono tải lại hội thoại sau mỗi 4 giây trên tên miền này vì Quick Tunnel không hỗ trợ SSE. Khi chạy lâu dài, dùng tên miền cố định cho PSP có hỗ trợ SSE.
+[Quick Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) chỉ dành cho thử nghiệm. Mono chỉ kiểm tra tin mới định kỳ trên tên miền này vì Quick Tunnel không hỗ trợ SSE. Khi chạy lâu dài, dùng tên miền cố định cho PSP có hỗ trợ SSE.
 
 ## Đưa lên Vercel
 
 1. Đưa mã nguồn đã giải nén lên kho Git riêng và chọn Import Project trong Vercel. Chọn thư mục gốc chứa package.json và api. Dùng preset Vite, lệnh build `npm run build`, đầu ra `dist`. Cần triển khai cả dự án để có hàm /api/support.
 2. Trong phần Environment Variables của dự án, chọn Production và nhập PSP_BASE_URL, PSP_API_KEY, PSP_HMAC_SECRET, PSP_WEBHOOK_SECRET. Bỏ trống toàn bộ nhóm SUPABASE_ để thử bằng mã cá nhân. Không thêm tiền tố VITE_. Triển khai lại sau mỗi thay đổi.
-3. Trên PSP, bật Integration và API Key, gắn đúng Product và Deployment. Thêm origin chính xác vào Allowed Origins, ví dụ `https://mono-example.vercel.app` và `http://127.0.0.1:5173` nếu dùng local. Nếu đổi tên miền hoặc dùng URL Preview khác, thêm origin tương ứng. Chat dùng SSE hoặc tải định kỳ trên Quick Tunnel. Làm thêm các bước bên dưới để PSP gửi sự kiện nền cho Mono.
+3. Trên PSP, bật Integration và API Key, gắn đúng Product và Deployment. Thêm origin chính xác vào Allowed Origins, ví dụ `https://mono-example.vercel.app` và `http://127.0.0.1:5173` nếu dùng local. Nếu đổi tên miền hoặc dùng URL Preview khác, thêm origin tương ứng. Chat dùng SSE khi có hỗ trợ. Khi tab chat hiển thị, Mono kiểm tra tin bị bỏ sót qua afterId sau mỗi 2 giây và khi quay lại tab hoặc có mạng trở lại. Làm thêm các bước bên dưới để PSP gửi sự kiện nền cho Mono.
 4. Với key thử nghiệm, chọn Hỗ trợ, đăng nhập bằng email rồi nhập họ tên, chủ đề, nội dung rồi tạo ticket. Kiểm tra mã ticket trong PSP và trả lời từ tài khoản nhân viên. Thử tải lại trang và mở chat. Thử đặt hàng riêng để kiểm tra số lượng và tổng tiền. Các thao tác này tạo ticket thật khi đã cấu hình.
 
 | Biến máy chủ | Giá trị |
@@ -72,7 +72,7 @@ Mono đối chiếu chữ ký HMAC-SHA256 trên timestamp và byte gốc, so kh�
 
 - Thay sản phẩm, giá và mô tả mẫu tại src/catalog.js. Ảnh chụp từ Unsplash trong public dùng để minh họa, có thể khác sản phẩm mẫu. Thay ảnh và thông số bằng dữ liệu đúng của cửa hàng trước khi bán. Banner nằm trong src/Showcase.jsx, ảnh thẻ sản phẩm trong src/main.jsx.
 - Đặt hàng gửi ticket Request có chi tiết đơn và địa chỉ, tính giá lại trên máy chủ. Nhân viên xác nhận và thu tiền khi giao. Chưa có cổng thanh toán, quản lý kho hay cơ sở dữ liệu đơn hàng riêng.
-- Hỗ trợ tạo ticket Question. SDK hiển thị tối đa 100 tin gần nhất, nhận tin mới qua SSE và gửi văn bản. Chat token chỉ giữ trong bộ nhớ. Khi xin token mới, máy chủ kiểm tra bằng chứng gắn với tài khoản đã xác thực và ticket trước khi ký yêu cầu.
+- Hỗ trợ tạo ticket Bug, Question và Request. SDK hiển thị tối đa 100 tin gần nhất, nhận tin mới qua SSE và gửi văn bản. Chat token chỉ giữ trong bộ nhớ. Khi xin token mới, máy chủ kiểm tra bằng chứng gắn với tài khoản đã xác thực và ticket trước khi ký yêu cầu.
 - Trong localStorage, trình duyệt lưu giỏ hàng, yêu thích, danh sách so sánh và tối đa 8 sản phẩm đã xem. Có thể xóa lịch sử ở mục Đã xem gần đây.
 - Trước khi mở bán công khai, thay dữ liệu mẫu, cấu hình giới hạn yêu cầu cho /api/support trên Vercel và kiểm tra quy trình xử lý thông tin khách hàng.
 

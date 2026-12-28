@@ -292,7 +292,10 @@ function Chat({ session: s, reset, show }) {
       return;
     }
     let stopped = false,
-      sub;
+      sub,
+      timer,
+      controller,
+      wake;
     async function connect() {
       fail("");
       setStatus("");
@@ -313,32 +316,65 @@ function Chat({ session: s, reset, show }) {
       decide("");
       setStatus(history.ticketStatus);
       client.current = chat;
-      // Cloudflare Quick Tunnels do not stream server-sent events.
-      if (new URL(token.origin).hostname.endsWith(".trycloudflare.com")) {
-        let timer;
-        async function poll() {
-          try {
-            const next = await chat.getMessages({ limit: 100 });
-            if (stopped) return;
+      // Only advance the cursor from ordered API pages: a later SSE event
+      // must not skip an earlier message missed by the stream.
+      let cursor = history.items.at(-1)?.id,
+        failures = 0,
+        retryAt = 0;
+      const offline = "Gián đoạn kết nối chat. Đang thử lại…";
+      function schedule(delay) {
+        clearTimeout(timer);
+        if (!stopped && !controller && !document.hidden)
+          timer = setTimeout(sync, Math.max(delay, retryAt - Date.now()));
+      }
+      async function sync() {
+        if (stopped || document.hidden || controller) return;
+        controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
+        let delay = 2000;
+        try {
+          const next = await chat.getMessages({
+            afterId: cursor,
+            limit: 100,
+            signal: controller.signal,
+          });
+          if (stopped) return;
+          if (next.items.length) {
+            cursor = next.items.at(-1).id;
+            if (next.items.length === 100) delay = 0;
             update((list) => {
               const seen = new Set(list.map((m) => m.id));
               const fresh = next.items.filter((m) => !seen.has(m.id));
-              return fresh.length ? [...list, ...fresh] : list;
+              if (!fresh.length) return list;
+              return [...list, ...fresh].sort(
+                (a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt),
+              );
             });
-            setStatus(next.ticketStatus);
-            setPending(next.pendingReopenRequest?.status === "Pending");
-            fail((message) => (message === offline ? "" : message));
-          } catch {
-            if (!stopped) fail(offline);
           }
-          if (!stopped) timer = setTimeout(poll, 4000);
+          setStatus(next.ticketStatus);
+          setPending(next.pendingReopenRequest?.status === "Pending");
+          failures = 0;
+          fail((message) => (message === offline ? "" : message));
+        } catch (err) {
+          if (stopped) return;
+          failures++;
+          if (err.status === 429) retryAt = Date.now() + 60000;
+          delay = Math.min(30000, 1000 * 2 ** failures);
+          if (failures >= 2) fail(offline);
+        } finally {
+          clearTimeout(timeout);
+          controller = null;
+          schedule(delay);
         }
-        const offline = "Gián đoạn kết nối chat. Đang thử lại…";
-        timer = setTimeout(poll, 4000);
-        sub = { unsubscribe: () => clearTimeout(timer) };
-        return;
       }
+      wake = () => schedule(0);
+      document.addEventListener("visibilitychange", wake);
+      window.addEventListener("focus", wake);
+      window.addEventListener("online", wake);
+      schedule(2000);
+      if (new URL(token.origin).hostname.endsWith(".trycloudflare.com")) return;
       sub = chat.subscribe({
+        initialLastMessageId: cursor,
         onMessage: (m) => {
           if (!stopped) {
             add(m);
@@ -350,8 +386,8 @@ function Chat({ session: s, reset, show }) {
           decide("");
         },
         onReopenRequestUpdated: () => reload((n) => n + 1),
-        onConnected: () => fail(""),
-        onError: () => fail("Gián đoạn kết nối chat. Đang thử lại…"),
+        onConnected: wake,
+        onError: () => schedule(500),
       });
     }
     connect().catch(() => {
@@ -362,6 +398,13 @@ function Chat({ session: s, reset, show }) {
     });
     return () => {
       stopped = true;
+      clearTimeout(timer);
+      controller?.abort();
+      if (wake) {
+        document.removeEventListener("visibilitychange", wake);
+        window.removeEventListener("focus", wake);
+        window.removeEventListener("online", wake);
+      }
       sub?.unsubscribe();
     };
   }, [retry, s]);

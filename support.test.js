@@ -14,6 +14,7 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
     sent,
     guest;
   const profiles = new Map();
+  let missed = false;
   const psp = http(async (req, res) => {
     const h = req.headers;
     res.setHeader("Access-Control-Allow-Origin", "*");
@@ -135,6 +136,26 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
     if (req.url.endsWith("/reopen-requests")) {
       reopenReason = JSON.parse(raw).reason;
       return json({});
+    }
+    if (req.method === "GET" && req.url.includes("afterId=")) {
+      const cursor = new URL(req.url, "http://localhost").searchParams.get(
+        "afterId",
+      );
+      return json({
+        items:
+          missed && cursor === "1"
+            ? [
+                { id: "staff", sender: { type: "Staff" }, content: "Chào bạn" },
+                {
+                  id: "missed",
+                  sender: { type: "Staff" },
+                  content: "Tin chỉ có trong lịch sử",
+                },
+              ]
+            : [],
+        ticketStatus: resolution,
+        pendingReopenRequest: reopenReason ? { status: "Pending" } : null,
+      });
     }
     if (req.method === "GET")
       return json({
@@ -278,6 +299,11 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
   assert.match(created.ticket.description, /44\.460\.000/);
   assert.match(created.ticket.description, /Mono Book 14/);
   assert.equal(refresh, 1);
+  // Keep the stream open, but deliberately omit a staff message.
+  missed = true;
+  await page.getByText("Tin chỉ có trong lịch sử").waitFor({ timeout: 4500 });
+  assert.equal(await page.getByText("Chào bạn").count(), 1);
+  missed = false;
   await page.locator("[name=content]").fill("Test message");
   await page.locator("input[type=file]").setInputFiles({
     name: "invoice.pdf",
