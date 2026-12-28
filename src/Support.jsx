@@ -305,10 +305,7 @@ function Chat({ session: s, reset, show }) {
       if (stopped) return;
       const chat = PSPChat.init({
         ticketId: s.ticketId,
-        baseUrl:
-          token.origin === "https://psp.bn99.io.vn"
-            ? "/api/psp-chat"
-            : token.origin + "/api/v1/external",
+        baseUrl: "/api/psp-chat",
         chatToken: token.chatToken,
         onRefreshToken: async () => (await refresh()).chatToken,
       });

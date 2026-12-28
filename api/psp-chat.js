@@ -1,4 +1,4 @@
-import { gateway, pspOrigin } from "../server/psp.js";
+import { ticketsEndpoint } from "../server/psp.js";
 
 const ticketId = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const routes = {
@@ -15,7 +15,6 @@ export default {
     const error = (status) => new Response(null, { status });
     if (
       !process.env.PSP_BASE_URL ||
-      pspOrigin(process.env.PSP_BASE_URL) !== gateway ||
       !ticketId.test(id) ||
       !Object.hasOwn(routes, method) ||
       !routes[method].includes(action)
@@ -29,10 +28,8 @@ export default {
       return error(403);
     const authorization = headers.get("authorization");
     if (!/^Bearer [^\s]+$/i.test(authorization || "")) return error(401);
-    const target = new URL(
-      "/api/v1/external/tickets/" + id + "/" + action,
-      gateway,
-    );
+    const target = ticketsEndpoint(process.env.PSP_BASE_URL);
+    target.pathname += "/" + id + "/" + action;
     if (method === "GET" && action === "messages") {
       for (const key of ["limit", "beforeId", "afterId"])
         if (searchParams.has(key))

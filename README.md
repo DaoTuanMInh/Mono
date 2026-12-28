@@ -32,7 +32,7 @@ Mở URL Vite in ra. Khi cả ba biến PSP để trống, trang chạy thử v�
 
 | Biến máy chủ | Giá trị |
 |---|---|
-| PSP_BASE_URL | Mono dùng `http://backend:8080/api/v1` trong mạng riêng của PSP. Trên Vercel, `server/psp.js` chuyển địa chỉ này sang `https://psp.bn99.io.vn`. Hệ thống khác có thể đặt URL HTTPS riêng. |
+| PSP_BASE_URL | Địa chỉ API trực tiếp, ví dụ `https://psp.bn99.io.vn/api/v1`. Máy chủ Mono dùng chung biến này cho ticket và chat. Trình duyệt nhận tin qua `/api/psp-chat`. |
 | PSP_API_KEY | API Key do PSP cấp |
 | PSP_HMAC_SECRET | HMAC Secret của key trên |
 | SUPABASE_URL | URL dự án Supabase |

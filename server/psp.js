@@ -1,8 +1,6 @@
-// Only PSP's private network resolves the Docker service name.
-export const gateway = "https://psp.bn99.io.vn";
-export function pspOrigin(url) {
-  const origin = new URL(url).origin;
-  return origin === "http://backend:8080" && process.env.VERCEL === "1"
-    ? gateway
-    : origin;
+export function ticketsEndpoint(baseUrl) {
+  const url = new URL(baseUrl);
+  // Older local configurations specify only the origin.
+  const prefix = url.pathname.replace(/\/+$/, "") || "/api/v1";
+  return new URL(url.origin + prefix + "/external/tickets");
 }

@@ -2,15 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import chat from "./api/psp-chat.js";
-import { gateway, pspOrigin } from "./server/psp.js";
+import { ticketsEndpoint } from "./server/psp.js";
+
+test("Ticket URLs preserve the configured host and include the API prefix once", () => {
+  for (const suffix of ["", "/api/v1", "/api/v1/"]) {
+    assert.equal(
+      ticketsEndpoint("https://api.example.com" + suffix).href,
+      "https://api.example.com/api/v1/external/tickets",
+    );
+  }
+  assert.equal(
+    ticketsEndpoint("https://other.example.com/custom/api/v1").href,
+    "https://other.example.com/custom/api/v1/external/tickets",
+  );
+});
 
 test("Chat uses the PSP staff gateway, preserving SSE and excluding cookies", async (t) => {
-  process.env.PSP_BASE_URL = "http://backend:8080/api/v1";
-  delete process.env.VERCEL;
-  assert.equal(pspOrigin(process.env.PSP_BASE_URL), "http://backend:8080");
-  process.env.VERCEL = "1";
-  assert.equal(pspOrigin("https://api.example.com/api/v1"), "https://api.example.com");
-  assert.equal(pspOrigin(process.env.PSP_BASE_URL), gateway);
+  const gateway = "https://api.example.com";
+  process.env.PSP_BASE_URL = gateway + "/api/v1";
   const id = randomUUID();
   const origin = "https://mono-ivory-ten.vercel.app";
   const request = (action, options = {}) =>

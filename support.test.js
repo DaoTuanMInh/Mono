@@ -179,7 +179,7 @@ test("PSP ticket, SDK history, token refresh, SSE and chat", async (t) => {
     psp.close();
   });
   Object.assign(process.env, {
-    PSP_BASE_URL: "http://127.0.0.1:" + psp.address().port,
+    PSP_BASE_URL: "http://127.0.0.1:" + psp.address().port + "/api/v1",
     PSP_API_KEY: "test",
     SUPABASE_URL: "http://127.0.0.1:" + psp.address().port,
     SUPABASE_PUBLISHABLE_KEY: "mock",
