@@ -1,9 +1,8 @@
-// Route the original Mono deployment through the same Next.js gateway as PSP staff.
-// Other installations and local test servers keep their configured origin.
+// Only PSP's private network resolves the Docker service name.
 export const gateway = "https://psp.bn99.io.vn";
 export function pspOrigin(url) {
   const origin = new URL(url).origin;
-  return origin === "https://mono-psp-api.onrender.com" && process.env.VERCEL
+  return origin === "http://backend:8080" && process.env.VERCEL === "1"
     ? gateway
     : origin;
 }

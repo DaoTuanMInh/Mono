@@ -5,8 +5,11 @@ import chat from "./api/psp-chat.js";
 import { gateway, pspOrigin } from "./server/psp.js";
 
 test("Chat uses the PSP staff gateway, preserving SSE and excluding cookies", async (t) => {
+  process.env.PSP_BASE_URL = "http://backend:8080/api/v1";
+  delete process.env.VERCEL;
+  assert.equal(pspOrigin(process.env.PSP_BASE_URL), "http://backend:8080");
   process.env.VERCEL = "1";
-  process.env.PSP_BASE_URL = "https://mono-psp-api.onrender.com";
+  assert.equal(pspOrigin("https://api.example.com/api/v1"), "https://api.example.com");
   assert.equal(pspOrigin(process.env.PSP_BASE_URL), gateway);
   const id = randomUUID();
   const origin = "https://mono-ivory-ten.vercel.app";
