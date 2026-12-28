@@ -108,7 +108,7 @@
     });
     opts.headers = headers;
 
-    var res = await fetch(this.baseUrl + path, opts);
+    var res = await fetch(this._url(path), opts);
     if (res.status === 401 && !isRetryAfterRefresh && this.onRefreshToken) {
       await this._refreshChatToken();
       return this._request(path, init, true);
@@ -127,6 +127,15 @@
     }
 
     return json && json.data !== undefined ? json.data : json;
+  };
+
+  PSPChatClient.prototype._url = function (path) {
+    if (this.baseUrl !== '/api/psp-chat') return this.baseUrl + path;
+    var parts = path.split('?');
+    var query = new URLSearchParams(parts[1]);
+    query.set('ticket', this.ticketId);
+    query.set('action', parts[0].split('/').pop());
+    return this.baseUrl + '?' + query.toString();
   };
 
   PSPChatClient.prototype.getMessages = async function (params) {
@@ -285,7 +294,7 @@
       try {
         abortController = new AbortController();
         var res = await fetch(
-          self.baseUrl + '/tickets/' + encodeURIComponent(self.ticketId) + '/stream',
+          self._url('/tickets/' + encodeURIComponent(self.ticketId) + '/stream'),
           {
             method: 'GET',
             headers: {

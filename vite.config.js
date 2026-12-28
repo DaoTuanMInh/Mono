@@ -2,6 +2,8 @@ import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import handler from "./api/support.js";
 import webhook from "./api/psp-webhook.js";
+import chat from "./api/psp-chat.js";
+import { Readable } from "node:stream";
 export default defineConfig(({ mode }) => {
   if (mode !== "test")
     Object.assign(
@@ -14,6 +16,29 @@ export default defineConfig(({ mode }) => {
       {
         name: "local-api",
         configureServer(server) {
+          server.middlewares.use("/api/psp-chat", async (req, res) => {
+            const controller = new AbortController();
+            res.on("close", () => controller.abort());
+            const request = new Request(
+              "http://" + req.headers.host + req.originalUrl,
+              {
+                method: req.method,
+                headers: req.headers,
+                signal: controller.signal,
+                ...(req.method === "POST" ? { body: req, duplex: "half" } : {}),
+              },
+            );
+            const response = await chat.fetch(request);
+            res.writeHead(
+              response.status,
+              Object.fromEntries(response.headers),
+            );
+            if (response.body)
+              Readable.fromWeb(response.body)
+                .on("error", () => res.destroy())
+                .pipe(res);
+            else res.end();
+          });
           server.middlewares.use("/api/psp-webhook", async (req, res) => {
             const chunks = [];
             let size = 0;

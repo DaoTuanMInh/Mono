@@ -1,4 +1,5 @@
 import { login } from "../server/login.js";
+import { pspOrigin } from "../server/psp.js";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { orderLines, total, money, discountFor } from "../src/catalog.js";
 const uuid = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
@@ -125,7 +126,8 @@ export default async function handler(req, res) {
       });
   }
   try {
-    const origin = new URL(url).origin;
+    const origin = pspOrigin(url);
+    res.setHeader("X-Mono-PSP-Origin",origin);
     const method = listing ? "GET" : "POST";
     const path =
       "/api/v1/external/tickets" +
